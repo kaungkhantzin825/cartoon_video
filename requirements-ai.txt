@@ -1,0 +1,6 @@
+# AI keyframe generation (needs an NVIDIA GPU, e.g. Kaggle "GPU T4").
+# Kaggle already provides torch and transformers.
+diffusers>=0.30
+peft>=0.12
+accelerate>=0.30
+huggingface_hub>=0.24

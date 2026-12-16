@@ -150,8 +150,21 @@ class SceneRenderer:
           easing     name     see ``ease``
         """
         shot, shot_time, shot_duration, shot_index = self._shot_at(scene, local_time)
+        image_mode = self._shot_image_path(shot) is not None
+        world_scale = config.AI_IMAGE_SCALE if image_mode else self.world_scale
         amount = ease(shot_time / shot_duration, str(shot.get("easing", "ease_out")))
-        zoom_value = shot.get("zoom", 1.0)
+        if image_mode:
+            # Procedural focus points do not apply to a generated picture:
+            # use the image_* keys, defaulting to a slow centred push-in.
+            zoom_value = shot.get("image_zoom", [1.0, 1.08])
+            focus = shot.get("image_focus", [0.5, 0.5])
+            drift = shot.get("image_drift", [0.0, 0.0])
+            screen_y = 0.5
+        else:
+            zoom_value = shot.get("zoom", 1.0)
+            focus = shot.get("focus", [0.5, 0.5])
+            drift = shot.get("drift", [0.0, 0.0])
+            screen_y = float(shot.get("screen_y", 0.42))
         if isinstance(zoom_value, (list, tuple)):
             zoom = float(zoom_value[0]) + (float(zoom_value[-1]) - float(zoom_value[0])) * amount
         else:
@@ -159,13 +172,10 @@ class SceneRenderer:
         if shot.get("punch"):
             zoom *= 1.0 + 0.07 * math.exp(-shot_time / 0.10)
         zoom = max(1.0, zoom)
-        focus = shot.get("focus", [0.5, 0.5])
-        drift = shot.get("drift", [0.0, 0.0])
         focus_x = float(focus[0]) + float(drift[0]) * amount
         focus_y = float(focus[1]) + float(drift[1]) * amount
         screen_x = float(shot.get("screen_x", 0.5))
-        screen_y = float(shot.get("screen_y", 0.42))
-        span = 1.0 / (self.world_scale * zoom)
+        span = 1.0 / (world_scale * zoom)
         center_x = focus_x - (screen_x - 0.5) * span
         center_y = focus_y - (screen_y - 0.5) * span
         half = span / 2.0
@@ -3628,6 +3638,7 @@ class SceneRenderer:
         scene: dict[str, Any],
         local_time: float,
         global_time: float,
+        ai: bool = False,
     ) -> Image.Image:
         width, height = frame.size
         palette = self._palette(scene)
@@ -3636,7 +3647,7 @@ class SceneRenderer:
         draw = ImageDraw.Draw(overlay)
         environment = str(scene.get("environment", "terrain")).lower()
 
-        for particle in self._particles_for(scene):
+        for particle in ([] if ai else self._particles_for(scene)):
             x = ((particle["x"] + particle["vx"] * global_time + 0.008 * math.sin(global_time * particle["frequency"] + particle["phase"])) % 1.0) * width
             y = ((particle["y"] - particle["vy"] * global_time) % 1.0) * height
             radius = particle["size"] * (height / 1920.0)
@@ -3704,7 +3715,7 @@ class SceneRenderer:
                     (x - radius, y - radius, x + radius, y + radius),
                     fill=(255, 196, 96, int(190 * (1.0 - rise))),
                 )
-        else:
+        elif not ai:
             for index in range(8):
                 phase = global_time * 0.5 + index * 0.9
                 x = width * (0.18 + 0.64 * ((index * 0.173 + global_time * 0.013) % 1.0))
@@ -3720,13 +3731,50 @@ class SceneRenderer:
         array *= self._vignette_mask()
         return Image.fromarray(np.clip(array, 0, 255).astype(np.uint8), mode="RGB")
 
+    @staticmethod
+    def _shot_image_path(shot: dict[str, Any]) -> Path | None:
+        """Return the shot's generated image if it exists on disk."""
+        source = shot.get("image")
+        if not source:
+            return None
+        path = Path(str(source))
+        if not path.is_absolute():
+            path = config.PROJECT_ROOT / path
+        return path if path.is_file() else None
+
+    def _image_world(self, path: Path) -> Image.Image:
+        """Load a generated keyframe, cover-cropped to the camera's world size."""
+        key = ("image", str(path), self.width, self.height)
+        if key in self._world_cache:
+            return self._world_cache[key]
+        target_w = int(round(self.width * config.AI_IMAGE_SCALE))
+        target_h = int(round(self.height * config.AI_IMAGE_SCALE))
+        image = Image.open(path).convert("RGB")
+        ratio = max(target_w / image.width, target_h / image.height)
+        resized = image.resize(
+            (max(target_w, round(image.width * ratio)), max(target_h, round(image.height * ratio))),
+            Image.Resampling.LANCZOS,
+        )
+        left = (resized.width - target_w) // 2
+        top = (resized.height - target_h) // 2
+        world = resized.crop((left, top, left + target_w, top + target_h))
+        self._world_cache[key] = world
+        return world
+
     def render_frame(self, timestamp: float) -> Image.Image:
         """Render one timestamp as an RGB Pillow image."""
         scene, local_time = self._scene_at(timestamp)
-        world = self._scene_world(scene)
+        image_path = None
+        if scene.get("shots"):
+            shot, _, _, _ = self._shot_at(scene, local_time)
+            image_path = self._shot_image_path(shot)
+        if image_path is not None:
+            world = self._image_world(image_path)
+        else:
+            world = self._scene_world(scene)
         camera = self._camera_state(scene, local_time)
         frame = self._apply_camera(world, camera, scene)
-        return self._draw_atmosphere(frame, scene, local_time, timestamp)
+        return self._draw_atmosphere(frame, scene, local_time, timestamp, ai=image_path is not None)
 
     def iter_frames(self, duration: float | None = None) -> Iterator[tuple[float, Image.Image]]:
         """Yield ``(timestamp, frame)`` pairs for the requested duration."""

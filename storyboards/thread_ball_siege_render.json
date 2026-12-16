@@ -12,6 +12,18 @@
     "right": 96
   },
   "subtitle_mode": "phrase",
+  "ai_style": {
+    "style": "3D cartoon animation still, cute chibi characters with big round heads, stylized Pixar-like render, cinematic lighting, vibrant colors, detailed environment, ancient Burmese kingdom",
+    "negative": "text, letters, subtitles, watermark, logo, photo, realistic, ugly, deformed, extra limbs, blurry, lowres",
+    "characters": {
+      "hero": "a clever young Burmese man with a big round head, short black hair and an orange shirt",
+      "commander": "a stern chubby Burmese army commander with a big mustache in red and gold armor",
+      "guards": "enemy soldiers in dark iron armor with spears",
+      "chubby": "a chubby enemy soldier in dark iron armor",
+      "brute": "a huge muscular enemy soldier in dark iron armor"
+    },
+    "seed": 2024
+  },
   "scenes": [
     {
       "id": "city_gate_siege",
@@ -60,7 +72,8 @@
             1.0,
             1.06
           ],
-          "screen_y": 0.4
+          "screen_y": 0.4,
+          "prompt": "wide shot of a huge ancient walled city gate at dawn, an enemy army camped outside, {hero} sitting in front wrapping yellow thread around a giant black iron ball"
         },
         {
           "duration": 1.8,
@@ -73,7 +86,8 @@
             2.0
           ],
           "screen_y": 0.45,
-          "punch": true
+          "punch": true,
+          "prompt": "{guards} marching toward a city gate with siege ladders, menacing, dawn sky"
         },
         {
           "duration": 2.0,
@@ -89,7 +103,8 @@
           "drift": [
             0.02,
             0.0
-          ]
+          ],
+          "prompt": "medium shot of {hero} calmly wrapping bright yellow thread around a giant black iron ball, focused face"
         },
         {
           "focus": [
@@ -100,7 +115,8 @@
             1.5,
             1.4
           ],
-          "screen_y": 0.45
+          "screen_y": 0.45,
+          "prompt": "close-up of a giant black iron ball half wrapped in bright yellow thread on the ground"
         }
       ]
     },
@@ -150,7 +166,8 @@
           "zoom": [
             1.0,
             1.05
-          ]
+          ],
+          "prompt": "inside a royal army command tent with lanterns and maps, {commander} at a table, {hero} holding a big ball of yellow thread"
         },
         {
           "duration": 2.0,
@@ -163,7 +180,8 @@
             1.85
           ],
           "screen_y": 0.4,
-          "punch": true
+          "punch": true,
+          "prompt": "close-up of {commander} frowning skeptically with arms crossed, lantern light"
         },
         {
           "duration": 2.0,
@@ -175,7 +193,8 @@
             1.7,
             1.8
           ],
-          "screen_y": 0.4
+          "screen_y": 0.4,
+          "prompt": "{hero} holding a big ball of yellow thread with an unbothered smile, inside a command tent"
         },
         {
           "focus": [
@@ -188,7 +207,8 @@
           ],
           "screen_y": 0.4,
           "punch": true,
-          "shake": 0.012
+          "shake": 0.012,
+          "prompt": "{commander} angrily pointing at the tent exit and shouting, comedic"
         }
       ]
     },
@@ -239,7 +259,8 @@
           "zoom": [
             1.0,
             1.08
-          ]
+          ],
+          "prompt": "enemy army camp at night with tents and a big campfire, full moon, {hero} sneaking at the edge in the shadows"
         },
         {
           "duration": 2.2,
@@ -255,7 +276,8 @@
           "drift": [
             0.03,
             0.0
-          ]
+          ],
+          "prompt": "{hero} grinning sneakily, crouching behind a tent at night, campfire glow"
         },
         {
           "duration": 2.2,
@@ -271,7 +293,8 @@
           "drift": [
             0.04,
             0.0
-          ]
+          ],
+          "prompt": "a giant ball of yellow thread rolling across the dirt toward a campfire at night"
         },
         {
           "focus": [
@@ -283,7 +306,8 @@
             1.95
           ],
           "screen_y": 0.42,
-          "punch": true
+          "punch": true,
+          "prompt": "two {guards} staring suspiciously at a giant yellow thread ball beside a campfire at night"
         }
       ]
     },
@@ -334,7 +358,8 @@
           "zoom": [
             1.0,
             1.08
-          ]
+          ],
+          "prompt": "{guards} crowding excitedly around a giant yellow thread ball near a campfire at night"
         },
         {
           "duration": 2.4,
@@ -347,7 +372,8 @@
             1.9
           ],
           "screen_y": 0.4,
-          "punch": true
+          "punch": true,
+          "prompt": "{chubby} pulling the loose end of yellow thread with a greedy excited face, campfire at night"
         },
         {
           "duration": 2.6,
@@ -361,7 +387,8 @@
           ],
           "screen_y": 0.45,
           "shake": 0.006,
-          "shake_decay": 0.3
+          "shake_decay": 0.3,
+          "prompt": "close-up of piles of gold coins on the ground beside a giant yellow thread ball, campfire light"
         },
         {
           "focus": [
@@ -376,7 +403,8 @@
           "drift": [
             0.06,
             0.0
-          ]
+          ],
+          "prompt": "big burly {guards} cheering and betting gold coins at a night camp"
         }
       ]
     },
@@ -430,7 +458,8 @@
           ],
           "screen_y": 0.4,
           "shake": 0.008,
-          "shake_decay": 0.4
+          "shake_decay": 0.4,
+          "prompt": "{brute} pulling a long yellow thread with all his strength, straining, night camp"
         },
         {
           "duration": 2.4,
@@ -441,7 +470,8 @@
           "zoom": [
             1.05,
             1.15
-          ]
+          ],
+          "prompt": "piles of unraveled yellow thread around surprised soldiers at night, a dark barrel appearing in the center"
         },
         {
           "duration": 2.4,
@@ -455,7 +485,8 @@
           ],
           "screen_y": 0.4,
           "punch": true,
-          "easing": "ease_in"
+          "easing": "ease_in",
+          "prompt": "a gunpowder barrel with a lit fuse revealed inside the unraveled thread ball, sparks, shocked soldiers"
         },
         {
           "focus": [
@@ -468,7 +499,8 @@
           ],
           "screen_y": 0.42,
           "shake": 0.01,
-          "shake_decay": 0.2
+          "shake_decay": 0.2,
+          "prompt": "close-up of a burning fuse with bright sparks on a gunpowder barrel, dark night"
         }
       ]
     },
@@ -530,7 +562,8 @@
           "screen_y": 0.45,
           "punch": true,
           "shake": 0.03,
-          "shake_decay": 1.2
+          "shake_decay": 1.2,
+          "prompt": "giant cartoon explosion fireball in an enemy army camp at night, tents flying"
         },
         {
           "duration": 2.6,
@@ -544,7 +577,8 @@
           ],
           "screen_y": 0.42,
           "shake": 0.012,
-          "shake_decay": 0.8
+          "shake_decay": 0.8,
+          "prompt": "{guards} blasted into the air by an explosion with comical shocked faces, smoke and debris"
         },
         {
           "focus": [
@@ -555,7 +589,8 @@
             1.0,
             1.08
           ],
-          "screen_y": 0.45
+          "screen_y": 0.45,
+          "prompt": "smoking ruins of an enemy camp after an explosion at night, scattered tents"
         }
       ]
     },
@@ -605,7 +640,8 @@
           "zoom": [
             1.0,
             1.06
-          ]
+          ],
+          "prompt": "{hero} sitting on a high hill at night overlooking a burning enemy camp far away, full moon"
         },
         {
           "duration": 2.6,
@@ -617,7 +653,8 @@
             1.6,
             1.75
           ],
-          "screen_y": 0.4
+          "screen_y": 0.4,
+          "prompt": "{hero} sipping hot coffee from a cup with a relaxed smug smile, on a hill at night"
         },
         {
           "focus": [
@@ -629,7 +666,8 @@
             2.35
           ],
           "screen_y": 0.38,
-          "punch": true
+          "punch": true,
+          "prompt": "close-up of {hero} smiling smugly holding a steaming coffee cup, warm glow"
         }
       ]
     }

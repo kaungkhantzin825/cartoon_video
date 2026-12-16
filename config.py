@@ -72,6 +72,9 @@ FALLBACK_FONT_NAMES = (
 )
 
 WORLD_SCALE = 1.55
+# AI keyframes are scaled to this multiple of the frame so the camera has
+# room to push in and shake without showing the image edge.
+AI_IMAGE_SCALE = 1.12
 
 QA_SAMPLE_INTERVAL = 0.5
 QA_DARK_LUMA = 12.0

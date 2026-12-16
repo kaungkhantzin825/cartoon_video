@@ -168,6 +168,22 @@ Path("storyboards/foe_tote_576.json").write_text(
 
 Then render `storyboards/foe_tote_576.json`.
 
+## AI images (GPU)
+
+The drawn style is made of simple shapes. For a detailed 3D-cartoon look closer to the reference videos, generate one picture per shot with Stable Diffusion XL on a GPU (Kaggle's free **GPU T4** works):
+
+```bash
+pip install -r requirements-ai.txt
+python scripts/generate_ai_keyframes.py --storyboard storyboards/thread_ball_siege_render.json
+python main.py --storyboard storyboards/thread_ball_siege_render_ai.json --output output/thread_ball_siege_ai.mp4
+```
+
+- Each shot's `prompt` describes its picture; `{hero}`, `{commander}` and so on are filled from `ai_style.characters`, and `ai_style.style` is added to every prompt.
+- Pictures go to `assets/ai/<storyboard>/s<scene>_<shot>.png`; the script writes `<storyboard>_ai.json` pointing at them and leaves the original untouched.
+- `--only s01_3,s07_2` redoes single shots, `--mode base` gives more detail (about 4x slower), `--dry-run` writes placeholders without a GPU.
+- With a picture, the camera does a slow push-in (`image_zoom`, default `[1.0, 1.08]`) plus the shot's `punch`/`shake`. Shots without a picture fall back to the drawn scene.
+- Characters can look slightly different between shots, and they do not move; the motion comes from the camera, captions and effects.
+
 ## Kaggle
 
 See [KAGGLE.md](KAGGLE.md) for a complete step-by-step guide and a ready-to-import notebook: [`kaggle_notebook.ipynb`](kaggle_notebook.ipynb).
