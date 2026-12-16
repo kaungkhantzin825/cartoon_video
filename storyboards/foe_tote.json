@@ -31,9 +31,30 @@
       "camera": {
         "easing": "ease_in_out",
         "keyframes": [
-          {"t": 0.0, "x": 0.50, "y": 0.54, "zoom": 1.04, "orbit": -2.0, "tilt": -2.0},
-          {"t": 3.0, "x": 0.46, "y": 0.50, "zoom": 1.12, "orbit": 1.0, "tilt": 0.0},
-          {"t": 6.0, "x": 0.53, "y": 0.55, "zoom": 1.06, "orbit": 3.0, "tilt": 2.0}
+          {
+            "t": 0.0,
+            "x": 0.5,
+            "y": 0.54,
+            "zoom": 1.04,
+            "orbit": -2.0,
+            "tilt": -2.0
+          },
+          {
+            "t": 3.0,
+            "x": 0.46,
+            "y": 0.5,
+            "zoom": 1.12,
+            "orbit": 1.0,
+            "tilt": 0.0
+          },
+          {
+            "t": 6.0,
+            "x": 0.53,
+            "y": 0.55,
+            "zoom": 1.06,
+            "orbit": 3.0,
+            "tilt": 2.0
+          }
         ]
       }
     },
@@ -56,9 +77,30 @@
       "camera": {
         "easing": "ease_in_out",
         "keyframes": [
-          {"t": 0.0, "x": 0.48, "y": 0.54, "zoom": 1.08, "orbit": 2.0, "tilt": -1.0},
-          {"t": 2.75, "x": 0.44, "y": 0.55, "zoom": 1.18, "orbit": -2.0, "tilt": 1.0},
-          {"t": 5.5, "x": 0.50, "y": 0.53, "zoom": 1.10, "orbit": -4.0, "tilt": 0.0}
+          {
+            "t": 0.0,
+            "x": 0.48,
+            "y": 0.54,
+            "zoom": 1.08,
+            "orbit": 2.0,
+            "tilt": -1.0
+          },
+          {
+            "t": 2.75,
+            "x": 0.44,
+            "y": 0.55,
+            "zoom": 1.18,
+            "orbit": -2.0,
+            "tilt": 1.0
+          },
+          {
+            "t": 5.5,
+            "x": 0.5,
+            "y": 0.53,
+            "zoom": 1.1,
+            "orbit": -4.0,
+            "tilt": 0.0
+          }
         ]
       }
     },
@@ -81,8 +123,22 @@
       "camera": {
         "easing": "ease_in_out",
         "keyframes": [
-          {"t": 0.0, "x": 0.50, "y": 0.52, "zoom": 1.04, "orbit": -1.0, "tilt": 1.0},
-          {"t": 5.0, "x": 0.50, "y": 0.52, "zoom": 1.16, "orbit": 2.0, "tilt": -1.0}
+          {
+            "t": 0.0,
+            "x": 0.5,
+            "y": 0.52,
+            "zoom": 1.04,
+            "orbit": -1.0,
+            "tilt": 1.0
+          },
+          {
+            "t": 5.0,
+            "x": 0.5,
+            "y": 0.52,
+            "zoom": 1.16,
+            "orbit": 2.0,
+            "tilt": -1.0
+          }
         ]
       }
     },
@@ -104,9 +160,30 @@
       "camera": {
         "easing": "ease_in_out",
         "keyframes": [
-          {"t": 0.0, "x": 0.50, "y": 0.50, "zoom": 1.22, "orbit": 2.0, "tilt": -1.0},
-          {"t": 2.5, "x": 0.49, "y": 0.50, "zoom": 1.10, "orbit": -1.0, "tilt": 1.0},
-          {"t": 5.0, "x": 0.51, "y": 0.49, "zoom": 1.04, "orbit": 0.0, "tilt": 0.0}
+          {
+            "t": 0.0,
+            "x": 0.5,
+            "y": 0.5,
+            "zoom": 1.22,
+            "orbit": 2.0,
+            "tilt": -1.0
+          },
+          {
+            "t": 2.5,
+            "x": 0.49,
+            "y": 0.5,
+            "zoom": 1.1,
+            "orbit": -1.0,
+            "tilt": 1.0
+          },
+          {
+            "t": 5.0,
+            "x": 0.51,
+            "y": 0.49,
+            "zoom": 1.04,
+            "orbit": 0.0,
+            "tilt": 0.0
+          }
         ]
       }
     },
@@ -128,9 +205,30 @@
       "camera": {
         "easing": "ease_in_out",
         "keyframes": [
-          {"t": 0.0, "x": 0.50, "y": 0.50, "zoom": 1.04, "orbit": -1.0, "tilt": -1.0},
-          {"t": 3.0, "x": 0.52, "y": 0.52, "zoom": 1.12, "orbit": 1.0, "tilt": 1.0},
-          {"t": 6.0, "x": 0.48, "y": 0.50, "zoom": 1.08, "orbit": 2.0, "tilt": 0.0}
+          {
+            "t": 0.0,
+            "x": 0.5,
+            "y": 0.5,
+            "zoom": 1.04,
+            "orbit": -1.0,
+            "tilt": -1.0
+          },
+          {
+            "t": 3.0,
+            "x": 0.52,
+            "y": 0.52,
+            "zoom": 1.12,
+            "orbit": 1.0,
+            "tilt": 1.0
+          },
+          {
+            "t": 6.0,
+            "x": 0.48,
+            "y": 0.5,
+            "zoom": 1.08,
+            "orbit": 2.0,
+            "tilt": 0.0
+          }
         ]
       }
     },
@@ -152,9 +250,30 @@
       "camera": {
         "easing": "ease_in_out",
         "keyframes": [
-          {"t": 0.0, "x": 0.50, "y": 0.52, "zoom": 1.10, "orbit": 2.0, "tilt": 0.0},
-          {"t": 3.5, "x": 0.50, "y": 0.55, "zoom": 1.06, "orbit": -1.0, "tilt": 1.0},
-          {"t": 7.0, "x": 0.52, "y": 0.53, "zoom": 1.12, "orbit": -2.0, "tilt": -1.0}
+          {
+            "t": 0.0,
+            "x": 0.5,
+            "y": 0.52,
+            "zoom": 1.1,
+            "orbit": 2.0,
+            "tilt": 0.0
+          },
+          {
+            "t": 3.5,
+            "x": 0.5,
+            "y": 0.55,
+            "zoom": 1.06,
+            "orbit": -1.0,
+            "tilt": 1.0
+          },
+          {
+            "t": 7.0,
+            "x": 0.52,
+            "y": 0.53,
+            "zoom": 1.12,
+            "orbit": -2.0,
+            "tilt": -1.0
+          }
         ]
       }
     },
@@ -177,8 +296,22 @@
       "camera": {
         "easing": "ease_in_out",
         "keyframes": [
-          {"t": 0.0, "x": 0.50, "y": 0.54, "zoom": 1.08, "orbit": 1.0, "tilt": 1.0},
-          {"t": 4.5, "x": 0.52, "y": 0.52, "zoom": 1.02, "orbit": -2.0, "tilt": -1.0}
+          {
+            "t": 0.0,
+            "x": 0.5,
+            "y": 0.54,
+            "zoom": 1.08,
+            "orbit": 1.0,
+            "tilt": 1.0
+          },
+          {
+            "t": 4.5,
+            "x": 0.52,
+            "y": 0.52,
+            "zoom": 1.02,
+            "orbit": -2.0,
+            "tilt": -1.0
+          }
         ]
       }
     },
@@ -200,9 +333,30 @@
       "camera": {
         "easing": "ease_in_out",
         "keyframes": [
-          {"t": 0.0, "x": 0.50, "y": 0.52, "zoom": 1.10, "orbit": -1.0, "tilt": -1.0},
-          {"t": 3.5, "x": 0.54, "y": 0.54, "zoom": 1.16, "orbit": 1.0, "tilt": 1.0},
-          {"t": 7.0, "x": 0.50, "y": 0.53, "zoom": 1.10, "orbit": 2.0, "tilt": 0.0}
+          {
+            "t": 0.0,
+            "x": 0.5,
+            "y": 0.52,
+            "zoom": 1.1,
+            "orbit": -1.0,
+            "tilt": -1.0
+          },
+          {
+            "t": 3.5,
+            "x": 0.54,
+            "y": 0.54,
+            "zoom": 1.16,
+            "orbit": 1.0,
+            "tilt": 1.0
+          },
+          {
+            "t": 7.0,
+            "x": 0.5,
+            "y": 0.53,
+            "zoom": 1.1,
+            "orbit": 2.0,
+            "tilt": 0.0
+          }
         ]
       }
     },
@@ -224,9 +378,30 @@
       "camera": {
         "easing": "ease_in_out",
         "keyframes": [
-          {"t": 0.0, "x": 0.48, "y": 0.53, "zoom": 1.14, "orbit": 2.0, "tilt": 1.0},
-          {"t": 3.5, "x": 0.46, "y": 0.54, "zoom": 1.08, "orbit": -2.0, "tilt": -1.0},
-          {"t": 7.0, "x": 0.50, "y": 0.52, "zoom": 1.12, "orbit": 1.0, "tilt": 0.0}
+          {
+            "t": 0.0,
+            "x": 0.48,
+            "y": 0.53,
+            "zoom": 1.14,
+            "orbit": 2.0,
+            "tilt": 1.0
+          },
+          {
+            "t": 3.5,
+            "x": 0.46,
+            "y": 0.54,
+            "zoom": 1.08,
+            "orbit": -2.0,
+            "tilt": -1.0
+          },
+          {
+            "t": 7.0,
+            "x": 0.5,
+            "y": 0.52,
+            "zoom": 1.12,
+            "orbit": 1.0,
+            "tilt": 0.0
+          }
         ]
       }
     },
@@ -248,9 +423,30 @@
       "camera": {
         "easing": "ease_in_out",
         "keyframes": [
-          {"t": 0.0, "x": 0.53, "y": 0.54, "zoom": 1.14, "orbit": -1.0, "tilt": 0.0},
-          {"t": 3.0, "x": 0.55, "y": 0.55, "zoom": 1.18, "orbit": 1.0, "tilt": 1.0},
-          {"t": 6.0, "x": 0.51, "y": 0.53, "zoom": 1.12, "orbit": 2.0, "tilt": -1.0}
+          {
+            "t": 0.0,
+            "x": 0.53,
+            "y": 0.54,
+            "zoom": 1.14,
+            "orbit": -1.0,
+            "tilt": 0.0
+          },
+          {
+            "t": 3.0,
+            "x": 0.55,
+            "y": 0.55,
+            "zoom": 1.18,
+            "orbit": 1.0,
+            "tilt": 1.0
+          },
+          {
+            "t": 6.0,
+            "x": 0.51,
+            "y": 0.53,
+            "zoom": 1.12,
+            "orbit": 2.0,
+            "tilt": -1.0
+          }
         ]
       }
     },
@@ -273,77 +469,98 @@
       "camera": {
         "easing": "ease_in_out",
         "keyframes": [
-          {"t": 0.0, "x": 0.50, "y": 0.52, "zoom": 1.04, "orbit": -2.0, "tilt": 1.0},
-          {"t": 3.5, "x": 0.48, "y": 0.54, "zoom": 1.10, "orbit": 1.0, "tilt": -1.0},
-          {"t": 7.0, "x": 0.52, "y": 0.52, "zoom": 1.06, "orbit": 3.0, "tilt": 0.0}
+          {
+            "t": 0.0,
+            "x": 0.5,
+            "y": 0.52,
+            "zoom": 1.04,
+            "orbit": -2.0,
+            "tilt": 1.0
+          },
+          {
+            "t": 3.5,
+            "x": 0.48,
+            "y": 0.54,
+            "zoom": 1.1,
+            "orbit": 1.0,
+            "tilt": -1.0
+          },
+          {
+            "t": 7.0,
+            "x": 0.52,
+            "y": 0.52,
+            "zoom": 1.06,
+            "orbit": 3.0,
+            "tilt": 0.0
+          }
         ]
       }
     }
   ],
   "subtitles": [
     {
-      "start": 0.30,
-      "end": 5.70,
+      "start": 0.3,
+      "end": 5.7,
       "text": "ကိုဖိုးတုတ်က ရွာမှာပဲ နေတဲ့ တောသားစစ်စစ်ပါ။",
       "style": "default"
     },
     {
-      "start": 6.20,
-      "end": 11.20,
+      "start": 6.2,
+      "end": 11.2,
       "text": "ထွန်တုံးကိုင်ပြီး လယ်ထဲ ဆင်းရတဲ့ ဘဝ။",
       "style": "default"
     },
     {
-      "start": 11.70,
-      "end": 16.20,
+      "start": 11.7,
+      "end": 16.2,
       "text": "တစ်နေ့တော့ မျက်စိနည်းနည်း မှုန်လာတယ်။",
       "style": "default"
     },
     {
-      "start": 16.70,
-      "end": 21.20,
+      "start": 16.7,
+      "end": 21.2,
       "text": "ကိုအောင်ကို အဖော်ခေါ်ပြီး မြို့ကို သွားတယ်။",
       "style": "default"
     },
     {
-      "start": 21.70,
-      "end": 27.20,
+      "start": 21.7,
+      "end": 27.2,
       "text": "ဆရာဝန်က မျက်စိကို စစ်ဆေးတယ်။",
       "style": "default"
     },
     {
-      "start": 27.70,
-      "end": 34.20,
+      "start": 27.7,
+      "end": 34.2,
       "text": "မနက်တစ်ခါ၊ ညတစ်ခါ နှစ်စက်စီ ခတ်ပါ။ ဆေးဘူးကို အေးတဲ့နေရာမှာ ထားပါ။",
       "style": "default"
     },
     {
-      "start": 34.70,
-      "end": 39.00,
+      "start": 34.7,
+      "end": 39.0,
       "text": "ကိုဖိုးတုတ် ရွာကို ပြန်လာတယ်။",
       "style": "default"
     },
     {
-      "start": 39.50,
-      "end": 46.20,
+      "start": 39.5,
+      "end": 46.2,
       "text": "နောက်နေ့မနက် ကိုအောင် လာတော့ ရေခဲသေတ္တာထဲ ခေါင်းထိုးနေတာ တွေ့တယ်။",
       "style": "default"
     },
     {
-      "start": 46.70,
-      "end": 53.20,
+      "start": 46.7,
+      "end": 53.2,
       "text": "ဟာ... ဆေးကို အေးတဲ့နေရာမှာ ထားပြီး ခတ်ပါတဲ့။",
       "style": "default"
     },
     {
-      "start": 53.70,
-      "end": 59.20,
+      "start": 53.7,
+      "end": 59.2,
       "text": "ဆေးဘူးကို အေးတဲ့နေရာမှာ သိမ်းခိုင်းတာ၊ ကိုယ်တိုင် ခေါင်းထိုးခိုင်းတာ မဟုတ်ဘူး။",
       "style": "default"
     },
     {
-      "start": 59.70,
-      "end": 65.70,
+      "start": 59.7,
+      "end": 65.7,
       "text": "သတင်းက တစ်ရွာလုံး ပျံ့သွားတယ်။",
       "style": "default"
     }
@@ -351,95 +568,194 @@
   "audio": {
     "voiceover": [
       {
-        "start": 0.30,
-        "duration": 5.20,
+        "start": 0.3,
+        "duration": 3.528,
         "text": "ကိုဖိုးတုတ်က ရွာမှာပဲ နေတဲ့ တောသားစစ်စစ်ပါ။",
         "gain_db": -1.5,
-        "synth": "voice"
+        "synth": "voice",
+        "source": "assets/voice/foe_tote_line_01.mp3",
+        "voice": "my-MM-ThihaNeural",
+        "rate": "+0%"
       },
       {
-        "start": 6.20,
-        "duration": 4.80,
+        "start": 6.2,
+        "duration": 2.784,
         "text": "ထွန်တုံးကိုင်ပြီး လယ်ထဲ ဆင်းရတဲ့ ဘဝ။",
         "gain_db": -1.5,
-        "synth": "voice"
+        "synth": "voice",
+        "source": "assets/voice/foe_tote_line_02.mp3",
+        "voice": "my-MM-ThihaNeural",
+        "rate": "+0%"
       },
       {
-        "start": 11.70,
-        "duration": 4.30,
+        "start": 11.7,
+        "duration": 2.688,
         "text": "တစ်နေ့တော့ မျက်စိနည်းနည်း မှုန်လာတယ်။",
         "gain_db": -1.5,
-        "synth": "voice"
+        "synth": "voice",
+        "source": "assets/voice/foe_tote_line_03.mp3",
+        "voice": "my-MM-ThihaNeural",
+        "rate": "+0%"
       },
       {
-        "start": 16.70,
-        "duration": 4.30,
+        "start": 16.7,
+        "duration": 3.312,
         "text": "ကိုအောင်ကို အဖော်ခေါ်ပြီး မြို့ကို သွားတယ်။",
         "gain_db": -1.5,
-        "synth": "voice"
+        "synth": "voice",
+        "source": "assets/voice/foe_tote_line_04.mp3",
+        "voice": "my-MM-ThihaNeural",
+        "rate": "+0%"
       },
       {
-        "start": 21.70,
-        "duration": 5.30,
+        "start": 21.7,
+        "duration": 2.952,
         "text": "ဆရာဝန်က မျက်စိကို စစ်ဆေးတယ်။",
         "gain_db": -1.5,
-        "synth": "voice"
+        "synth": "voice",
+        "source": "assets/voice/foe_tote_line_05.mp3",
+        "voice": "my-MM-ThihaNeural",
+        "rate": "+0%"
       },
       {
-        "start": 27.70,
-        "duration": 6.30,
+        "start": 27.7,
+        "duration": 4.824,
         "text": "မနက်တစ်ခါ၊ ညတစ်ခါ နှစ်စက်စီ ခတ်ပါ။ ဆေးဘူးကို အေးတဲ့နေရာမှာ ထားပါ။",
         "gain_db": -1.5,
-        "synth": "voice"
+        "synth": "voice",
+        "source": "assets/voice/foe_tote_line_06.mp3",
+        "voice": "my-MM-ThihaNeural",
+        "rate": "+0%"
       },
       {
-        "start": 34.70,
-        "duration": 4.10,
+        "start": 34.7,
+        "duration": 2.4,
         "text": "ကိုဖိုးတုတ် ရွာကို ပြန်လာတယ်။",
         "gain_db": -1.5,
-        "synth": "voice"
+        "synth": "voice",
+        "source": "assets/voice/foe_tote_line_07.mp3",
+        "voice": "my-MM-ThihaNeural",
+        "rate": "+0%"
       },
       {
-        "start": 39.50,
-        "duration": 6.50,
+        "start": 39.5,
+        "duration": 4.464,
         "text": "နောက်နေ့မနက် ကိုအောင် လာတော့ ရေခဲသေတ္တာထဲ ခေါင်းထိုးနေတာ တွေ့တယ်။",
         "gain_db": -1.5,
-        "synth": "voice"
+        "synth": "voice",
+        "source": "assets/voice/foe_tote_line_08.mp3",
+        "voice": "my-MM-ThihaNeural",
+        "rate": "+0%"
       },
       {
-        "start": 46.70,
-        "duration": 6.30,
+        "start": 46.7,
+        "duration": 4.416,
         "text": "ဟာ... ဆေးကို အေးတဲ့နေရာမှာ ထားပြီး ခတ်ပါတဲ့။",
         "gain_db": -1.5,
-        "synth": "voice"
+        "synth": "voice",
+        "source": "assets/voice/foe_tote_line_09.mp3",
+        "voice": "my-MM-ThihaNeural",
+        "rate": "+0%"
       },
       {
-        "start": 53.70,
-        "duration": 5.30,
+        "start": 53.7,
+        "duration": 4.752,
         "text": "ဆေးဘူးကို အေးတဲ့နေရာမှာ သိမ်းခိုင်းတာ၊ ကိုယ်တိုင် ခေါင်းထိုးခိုင်းတာ မဟုတ်ဘူး။",
         "gain_db": -1.5,
-        "synth": "voice"
+        "synth": "voice",
+        "source": "assets/voice/foe_tote_line_10.mp3",
+        "voice": "my-MM-ThihaNeural",
+        "rate": "+0%"
       },
       {
-        "start": 59.70,
-        "duration": 5.30,
+        "start": 59.7,
+        "duration": 2.544,
         "text": "သတင်းက တစ်ရွာလုံး ပျံ့သွားတယ်။",
         "gain_db": -1.5,
-        "synth": "voice"
+        "synth": "voice",
+        "source": "assets/voice/foe_tote_line_11.mp3",
+        "voice": "my-MM-ThihaNeural",
+        "rate": "+0%"
       }
     ],
     "sfx": [
-      {"start": 0.05, "duration": 0.75, "type": "whoosh", "gain_db": -10.0, "seed": 301},
-      {"start": 5.90, "duration": 0.60, "type": "chime", "gain_db": -13.0, "seed": 302},
-      {"start": 11.40, "duration": 0.55, "type": "sparkle", "gain_db": -14.0, "seed": 303},
-      {"start": 16.40, "duration": 0.75, "type": "whoosh", "gain_db": -10.0, "seed": 304},
-      {"start": 21.40, "duration": 0.65, "type": "chime", "gain_db": -12.0, "seed": 305},
-      {"start": 27.40, "duration": 0.55, "type": "sparkle", "gain_db": -13.0, "seed": 306},
-      {"start": 34.40, "duration": 0.70, "type": "whoosh", "gain_db": -10.0, "seed": 307},
-      {"start": 38.90, "duration": 0.85, "type": "impact", "gain_db": -11.0, "seed": 308},
-      {"start": 45.90, "duration": 0.60, "type": "chime", "gain_db": -13.0, "seed": 309},
-      {"start": 52.90, "duration": 0.65, "type": "sparkle", "gain_db": -12.0, "seed": 310},
-      {"start": 58.90, "duration": 0.80, "type": "whoosh", "gain_db": -10.0, "seed": 311}
+      {
+        "start": 0.05,
+        "duration": 0.75,
+        "type": "whoosh",
+        "gain_db": -10.0,
+        "seed": 301
+      },
+      {
+        "start": 5.9,
+        "duration": 0.6,
+        "type": "chime",
+        "gain_db": -13.0,
+        "seed": 302
+      },
+      {
+        "start": 11.4,
+        "duration": 0.55,
+        "type": "sparkle",
+        "gain_db": -14.0,
+        "seed": 303
+      },
+      {
+        "start": 16.4,
+        "duration": 0.75,
+        "type": "whoosh",
+        "gain_db": -10.0,
+        "seed": 304
+      },
+      {
+        "start": 21.4,
+        "duration": 0.65,
+        "type": "chime",
+        "gain_db": -12.0,
+        "seed": 305
+      },
+      {
+        "start": 27.4,
+        "duration": 0.55,
+        "type": "sparkle",
+        "gain_db": -13.0,
+        "seed": 306
+      },
+      {
+        "start": 34.4,
+        "duration": 0.7,
+        "type": "whoosh",
+        "gain_db": -10.0,
+        "seed": 307
+      },
+      {
+        "start": 38.9,
+        "duration": 0.85,
+        "type": "impact",
+        "gain_db": -11.0,
+        "seed": 308
+      },
+      {
+        "start": 45.9,
+        "duration": 0.6,
+        "type": "chime",
+        "gain_db": -13.0,
+        "seed": 309
+      },
+      {
+        "start": 52.9,
+        "duration": 0.65,
+        "type": "sparkle",
+        "gain_db": -12.0,
+        "seed": 310
+      },
+      {
+        "start": 58.9,
+        "duration": 0.8,
+        "type": "whoosh",
+        "gain_db": -10.0,
+        "seed": 311
+      }
     ],
     "bgm": {
       "start": 0.0,

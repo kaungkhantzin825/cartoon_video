@@ -1,6 +1,6 @@
 # Running cartoon_video on Kaggle
 
-This guide runs the renderer in a Kaggle Notebook using the free CPU runtime. GPU is not required; the renderer uses Pillow, NumPy, HarfBuzz, FreeType, and FFmpeg on the CPU.
+This guide runs the renderer in a Kaggle Notebook using the free CPU runtime. GPU is not required; the renderer uses Pillow, NumPy, HarfBuzz, FreeType, and FFmpeg on the CPU. The pre-generated Myanmar narration MP3s are included in the repository, so `edge-tts` is not needed for a normal render.
 
 ## 1. Create the notebook
 
@@ -47,6 +47,17 @@ Verify the tools:
 ```
 
 Expected: an FFmpeg version line and `dependencies OK`.
+
+### Voiceover (optional)
+
+The 11 Burmese lines are already in `assets/voice/`. Only run this if you change the dialogue or want a different Myanmar voice:
+
+```python
+!pip install -q -r requirements-voice.txt
+!python scripts/generate_myanmar_voice.py --storyboard storyboards/foe_tote.json --voice my-MM-ThihaNeural
+```
+
+Use `my-MM-NilarNeural` for the female voice. This requires Internet access and rewrites the storyboard's voice cue metadata.
 
 ## 4. Run a fast preview
 
@@ -171,6 +182,16 @@ Make sure the notebook is inside the cloned repo:
 ### Font or Myanmar shaping warnings
 
 Pillow may warn that Raqm is unavailable. This is expected; `src/subtitle_engine.py` uses HarfBuzz + FreeType as a fallback. The bundled fonts are in `fonts/`.
+
+### Voiceover is missing or silent
+
+Make sure the clone includes `assets/voice/` and that the storyboard cues point to those files:
+
+```python
+!ls assets/voice
+```
+
+If you regenerated the narration, re-run the render so the updated cue timings and paths are used.
 
 ### Render is slow or the session times out
 

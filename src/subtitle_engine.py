@@ -1,4 +1,4 @@
-"""Burmese subtitle rendering with HarfBuzz shaping and a safe-area pill."""
+"""Burmese subtitle rendering with HarfBuzz shaping and outlined safe-area text."""
 
 from __future__ import annotations
 
@@ -7,7 +7,7 @@ from pathlib import Path
 from typing import Any
 
 import numpy as np
-from PIL import Image, ImageDraw, ImageFont, features
+from PIL import Image, ImageDraw, ImageFilter, ImageFont, features
 
 import config
 
@@ -31,7 +31,7 @@ class HarfBuzzLineRenderer:
         self.ft_face.set_pixel_sizes(0, self.font_size)
         self.ascent = max(1, int(round(self.font_size * 1.10)))
         self.descent = max(1, int(round(self.font_size * 0.35)))
-        self.line_height = max(self.ascent + self.descent, int(round(self.font_size * 1.42)))
+        self.line_height = max(self.ascent + self.descent, int(round(self.font_size * 2.15)))
 
     def _shape(self, text: str) -> tuple[list[tuple[int, int, int, int, int]], float]:
         buffer = self.hb.Buffer()
@@ -149,6 +149,8 @@ class SubtitleEngine:
         self.bottom_padding = int(round(config.SUBTITLE_BOTTOM_PADDING * self.scale))
         self.safe_side = int(round(config.SUBTITLE_SAFE_SIDE * self.scale))
         self.pill_radius = max(12, int(round(config.SUBTITLE_PILL_RADIUS * self.scale)))
+        self.pill_enabled = bool(config.SUBTITLE_PILL_ENABLED)
+        self.stroke_width = max(2, int(round(config.SUBTITLE_STROKE_WIDTH * self.scale)))
         self.line_spacing = max(3, int(round(config.SUBTITLE_LINE_SPACING * self.scale)))
         self.fade_duration = max(0.08, config.SUBTITLE_FADE)
         self.subtitles = sorted(
@@ -391,6 +393,15 @@ class SubtitleEngine:
             width=max(1, int(round(self.scale * 2))),
         )
 
+    def _draw_subtitle_band(self, draw: ImageDraw.ImageDraw, opacity: float) -> None:
+        top = int(self.height * 0.76)
+        span = max(1, self.height - top)
+        for y in range(top, self.height):
+            amount = (y - top) / span
+            alpha = int((amount ** 1.35) * 95 * opacity)
+            if alpha > 0:
+                draw.line((0, y, self.width, y), fill=(0, 0, 0, alpha))
+
     def _render_harfbuzz(
         self,
         frame: Image.Image,
@@ -406,26 +417,41 @@ class SubtitleEngine:
         text_width, text_height = mask.size
         if text_width <= 1 or text_height <= 1:
             return frame
-        pad_x = max(12, int(round(self.font_size * 0.48)))
-        pad_y = max(8, int(round(self.font_size * 0.34)))
-        pill_width = min(self.width - 2 * self.safe_side, text_width + pad_x * 2)
-        pill_height = text_height + pad_y * 2
         center_x = self.width / 2.0
-        pill_bottom = self.height - self.bottom_padding
-        pill_top = max(self.safe_side, pill_bottom - pill_height)
-        pill_left = center_x - pill_width / 2.0
-
         overlay = Image.new("RGBA", frame.size, (0, 0, 0, 0))
         draw = ImageDraw.Draw(overlay)
-        self._draw_pill(draw, pill_left, pill_top, pill_width, pill_height, opacity)
-
-        text_x = int(round(center_x - text_width / 2.0))
-        text_y = int(round(pill_top + pad_y))
-        shadow_offset = max(2, int(round(self.font_size * 0.07)))
-        shadow_alpha_mask = mask.point(lambda value: int(value * opacity * 0.55))
-        shadow_layer = Image.new("RGBA", mask.size, (0, 0, 0, 255))
-        shadow_layer.putalpha(shadow_alpha_mask)
-        overlay.alpha_composite(shadow_layer, (text_x + shadow_offset, text_y + shadow_offset))
+        if not self.pill_enabled:
+            self._draw_subtitle_band(draw, opacity)
+        if self.pill_enabled:
+            pad_x = max(12, int(round(self.font_size * 0.48)))
+            pad_y = max(8, int(round(self.font_size * 0.34)))
+            pill_width = min(self.width - 2 * self.safe_side, text_width + pad_x * 2)
+            pill_height = text_height + pad_y * 2
+            pill_bottom = self.height - self.bottom_padding
+            pill_top = max(self.safe_side, pill_bottom - pill_height)
+            pill_left = center_x - pill_width / 2.0
+            self._draw_pill(draw, pill_left, pill_top, pill_width, pill_height, opacity)
+            text_x = int(round(center_x - text_width / 2.0))
+            text_y = int(round(pill_top + pad_y))
+            shadow_offset = max(2, int(round(self.font_size * 0.07)))
+            shadow_alpha_mask = mask.point(lambda value: int(value * opacity * 0.55))
+            shadow_layer = Image.new("RGBA", mask.size, (0, 0, 0, 255))
+            shadow_layer.putalpha(shadow_alpha_mask)
+            overlay.alpha_composite(shadow_layer, (text_x + shadow_offset, text_y + shadow_offset))
+        else:
+            text_x = int(round(center_x - text_width / 2.0))
+            text_y = int(round(self.height - self.bottom_padding - text_height))
+            shadow_offset = max(2, int(round(self.font_size * 0.07)))
+            shadow_alpha_mask = mask.point(lambda value: int(value * opacity * 0.45))
+            shadow_layer = Image.new("RGBA", mask.size, (0, 0, 0, 255))
+            shadow_layer.putalpha(shadow_alpha_mask)
+            overlay.alpha_composite(shadow_layer, (text_x + shadow_offset, text_y + shadow_offset))
+            stroke_size = self.stroke_width * 2 + 1
+            stroke_mask = mask.filter(ImageFilter.MaxFilter(stroke_size))
+            stroke_alpha = stroke_mask.point(lambda value: int(value * opacity))
+            stroke_layer = Image.new("RGBA", mask.size, (0, 0, 0, 255))
+            stroke_layer.putalpha(stroke_alpha)
+            overlay.alpha_composite(stroke_layer, (text_x, text_y))
 
         alpha_mask = mask.point(lambda value: int(value * opacity))
         text_layer = Image.new("RGBA", mask.size, (*config.SUBTITLE_TEXT_COLOR[:3], 255))
@@ -448,6 +474,8 @@ class SubtitleEngine:
         font = self.bold_font if style in {"bold", "title"} else self.font
         overlay = Image.new("RGBA", frame.size, (0, 0, 0, 0))
         draw = ImageDraw.Draw(overlay)
+        if not self.pill_enabled:
+            self._draw_subtitle_band(draw, opacity)
         lines = self._wrap_text(draw, str(cue["text"]), font)
         display_text = "\n".join(lines)
         text_bbox = draw.multiline_textbbox(
@@ -461,38 +489,53 @@ class SubtitleEngine:
         )
         text_width = text_bbox[2] - text_bbox[0]
         text_height = text_bbox[3] - text_bbox[1]
-        pad_x = max(12, int(round(self.font_size * 0.48)))
-        pad_y = max(8, int(round(self.font_size * 0.34)))
-        pill_width = min(self.width - 2 * self.safe_side, text_width + pad_x * 2)
-        pill_height = text_height + pad_y * 2
         center_x = self.width / 2.0
-        pill_bottom = self.height - self.bottom_padding
-        pill_top = max(self.safe_side, pill_bottom - pill_height)
-        pill_left = center_x - pill_width / 2.0
-        self._draw_pill(draw, pill_left, pill_top, pill_width, pill_height, opacity)
-
-        shadow_offset = max(2, int(round(self.font_size * 0.07)))
-        shadow_alpha = int(config.SUBTITLE_SHADOW_COLOR[3] * opacity)
-        text_x = center_x - (text_bbox[0] + text_bbox[2]) / 2.0
-        text_y = pill_top + pad_y - text_bbox[1]
-        draw.multiline_text(
-            (text_x, text_y + shadow_offset),
-            display_text,
-            font=font,
-            fill=(0, 0, 0, shadow_alpha),
-            spacing=self.line_spacing,
-            align="center",
-            language="my",
-            direction="ltr",
-        )
-        draw.multiline_text(
-            (text_x, text_y),
-            display_text,
-            font=font,
-            fill=(*config.SUBTITLE_TEXT_COLOR[:3], int(255 * opacity)),
-            spacing=self.line_spacing,
-            align="center",
-            language="my",
-            direction="ltr",
-        )
+        if self.pill_enabled:
+            pad_x = max(12, int(round(self.font_size * 0.48)))
+            pad_y = max(8, int(round(self.font_size * 0.34)))
+            pill_width = min(self.width - 2 * self.safe_side, text_width + pad_x * 2)
+            pill_height = text_height + pad_y * 2
+            pill_bottom = self.height - self.bottom_padding
+            pill_top = max(self.safe_side, pill_bottom - pill_height)
+            pill_left = center_x - pill_width / 2.0
+            self._draw_pill(draw, pill_left, pill_top, pill_width, pill_height, opacity)
+            shadow_offset = max(2, int(round(self.font_size * 0.07)))
+            shadow_alpha = int(config.SUBTITLE_SHADOW_COLOR[3] * opacity)
+            text_x = center_x - (text_bbox[0] + text_bbox[2]) / 2.0
+            text_y = pill_top + pad_y - text_bbox[1]
+            draw.multiline_text(
+                (text_x, text_y + shadow_offset),
+                display_text,
+                font=font,
+                fill=(0, 0, 0, shadow_alpha),
+                spacing=self.line_spacing,
+                align="center",
+                language="my",
+                direction="ltr",
+            )
+            draw.multiline_text(
+                (text_x, text_y),
+                display_text,
+                font=font,
+                fill=(*config.SUBTITLE_TEXT_COLOR[:3], int(255 * opacity)),
+                spacing=self.line_spacing,
+                align="center",
+                language="my",
+                direction="ltr",
+            )
+        else:
+            text_x = center_x - (text_bbox[0] + text_bbox[2]) / 2.0
+            text_y = self.height - self.bottom_padding - text_height - text_bbox[1]
+            draw.multiline_text(
+                (text_x, text_y),
+                display_text,
+                font=font,
+                fill=(*config.SUBTITLE_TEXT_COLOR[:3], int(255 * opacity)),
+                stroke_width=self.stroke_width,
+                stroke_fill=(0, 0, 0, int(235 * opacity)),
+                spacing=self.line_spacing,
+                align="center",
+                language="my",
+                direction="ltr",
+            )
         return Image.alpha_composite(frame.convert("RGBA"), overlay).convert("RGB")

@@ -2,17 +2,17 @@
 
 A local Python pipeline for rendering vertical Burmese cartoon/story videos from JSON storyboards.
 
-It renders 9:16 frames, draws Burmese subtitles with proper shaping, generates a synthetic voice/SFX/BGM mix, encodes with FFmpeg, and runs automated video/audio QA.
+It renders 9:16 frames, draws Burmese subtitles with proper shaping, mixes real Myanmar narration/SFX/BGM, encodes with FFmpeg, and runs automated video/audio QA.
 
-> **Style status:** the current renderer is a procedural 2D vector/cartoon style. It can already produce outlined characters, layered scenery, subtitle burn-in, and camera-style motion. Matching the reference video's painted, big-head character animation is the next upgrade; see [Roadmap](#roadmap).
+> **Style status:** the renderer is now a stylized procedural 2D cartoon with outlined big-head characters, expressive faces, layered backgrounds, subtitle outlines, and camera-style motion. It is closer to the reference but is still not a painted, fully animated match. See [Roadmap](#roadmap).
 
 ## Features
 
 - JSON storyboards with scene timing, environment, dialogue, and audio cues
 - 1080x1920 vertical output at 30fps (configurable per storyboard)
 - Burmese text shaping fallback using `uharfbuzz` + `freetype-py` when Pillow lacks Raqm
-- Subtitle pill, outline, fade, safe-area placement
-- Synthetic narration-like voice, SFX, and BGM; FFmpeg loudness normalization
+- White Burmese subtitles with heavy black outline, gradient bottom band, fade, and safe-area placement
+- Real Myanmar narration using pre-generated `edge-tts` MP3 lines, plus SFX/BGM and FFmpeg loudness normalization
 - Automated QA for black frames, duplicate frames, clipping, audio drift, and peaks
 - Preview mode for fast 540x960 / 15fps / 3s tests
 
@@ -29,6 +29,12 @@ pip install -r requirements.txt
 ```
 
 On Kaggle, use `requirements-kaggle.txt` instead. It leaves Kaggle's preinstalled NumPy and Pillow untouched and avoids dependency conflicts with Kaggle's own packages.
+
+Voiceover regeneration is optional. The ready-to-render MP3 files are committed under `assets/voice/`, so you do not need `edge-tts` to render. To regenerate narration:
+
+```bash
+pip install -r requirements-voice.txt
+```
 
 ## Quick start (Windows)
 
@@ -81,6 +87,24 @@ Or use the CLI wrapper:
 ```bash
 python main.py --qa-only --output output/foe_tote.mp4 --qa-report output/foe_tote_qa.json
 ```
+
+## Voiceover
+
+The 11 Burmese lines for `foe_tote.json` are already generated with `edge-tts` and stored in `assets/voice/`. Normal renders use those files directly.
+
+To regenerate all lines with the male Myanmar voice:
+
+```bash
+python scripts/generate_myanmar_voice.py --storyboard storyboards/foe_tote.json --voice my-MM-ThihaNeural
+```
+
+To use the female voice:
+
+```bash
+python scripts/generate_myanmar_voice.py --storyboard storyboards/foe_tote.json --voice my-MM-NilarNeural
+```
+
+The script rewrites each voice cue's `source`, `duration`, `voice`, and `rate` fields. It fits each line inside the original cue duration and speeds it up in steps of `+4%` only when needed; the current lines all use `+0%`. Requires `ffprobe` in `PATH` and internet access for `edge-tts`.
 
 ## Outputs
 
@@ -141,12 +165,16 @@ cartoon_video/
   config.py               Resolution, audio, subtitle, QA settings
   requirements.txt        Python dependencies
   requirements-kaggle.txt Kaggle-only dependencies (no NumPy/Pillow upgrade)
+  requirements-voice.txt  Optional edge-tts dependency for narration regeneration
   fonts/                  Bundled Noto Sans Myanmar fonts
+  assets/voice/           Pre-generated Myanmar narration MP3s
   storyboards/            JSON story and scene definitions
+  scripts/
+    generate_myanmar_voice.py  Generate narration with edge-tts
   src/
     scene_renderer.py     Procedural scene and character rendering
     subtitle_engine.py    Burmese shaping and subtitle compositing
-    audio_mixer.py        Voice/SFX/BGM generation and mixing
+    audio_mixer.py        Voice/SFX/BGM mixing
     qa_checker.py         Video/audio QA
   output/                 Rendered videos and reports (Git-ignored)
   cache/                  Intermediate files (Git-ignored)
@@ -154,16 +182,17 @@ cartoon_video/
 
 ## Roadmap
 
-The reference video uses a more polished 2D cartoon look than the current renderer. Planned improvements:
+The reference video uses a more polished, painted 2D cartoon look than the current procedural renderer. Remaining improvements:
 
-1. Outlined big-head character sprites with expressive faces and simple limb rigs
-2. Layered, hand-painted-style backgrounds with parallax and camera moves
+1. More expressive character poses, gestures, and simple limb animation
+2. Denser, hand-painted-style background detail and stronger parallax
 3. More frequent scene cuts, impact words, and comic-style timing
-4. Better synthetic voice/SFX and optional recorded narration
+4. Manual voice direction or recorded narration for more natural delivery
 5. Optional cloud AI keyframe/video generation for a closer match to the reference
 
 ## Notes
 
 - Pillow may warn that Raqm is unavailable. This is expected; the subtitle engine falls back to HarfBuzz + FreeType.
-- FFmpeg must be in `PATH`; the renderer checks for it before starting.
+- FFmpeg/FFprobe must be in `PATH`; the renderer checks for them before starting.
+- `assets/voice/*.mp3` is committed, so Kaggle does not need `edge-tts` unless you regenerate narration.
 - The reference video in `example video/` is intentionally excluded from Git.

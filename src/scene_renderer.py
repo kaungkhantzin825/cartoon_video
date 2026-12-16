@@ -212,6 +212,28 @@ class SceneRenderer:
         image = np.clip(image + grain, 0, 255)
         return Image.fromarray(image.astype(np.uint8), mode="RGB")
 
+    def _painterly_finish(self, image: Image.Image, seed: int) -> Image.Image:
+        width, height = image.size
+        rng = np.random.default_rng(seed + 991)
+        low_w = max(8, width // 36)
+        low_h = max(8, height // 36)
+        low = rng.random((low_h, low_w, 3), dtype=np.float32)
+        low_image = Image.fromarray((low * 255).astype(np.uint8), mode="RGB").resize(
+            (width, height), Image.Resampling.BICUBIC
+        )
+        low_array = np.asarray(low_image).astype(np.float32) - 127.5
+        array = np.asarray(image).astype(np.float32)
+        array += low_array * 0.018
+        grain = rng.normal(0.0, 0.9, (height, width, 1)).astype(np.float32)
+        array += grain
+        rows = np.linspace(0.0, 1.0, height, dtype=np.float32)[:, None]
+        array[..., 0] += (1.0 - rows) * 1.5
+        array[..., 2] += rows * 2.0
+        luma = array.mean(axis=2, keepdims=True)
+        array = luma + (array - luma) * 1.10
+        array = (array - 128.0) * 1.02 + 128.0
+        return Image.fromarray(np.clip(array, 0, 255).astype(np.uint8), mode="RGB")
+
     def _add_glow(
         self,
         image: Image.Image,
@@ -367,7 +389,7 @@ class SceneRenderer:
             width=max(1, int(height_scale * 0.006)),
         )
 
-    def _draw_person(
+    def _draw_person_legacy(
         self,
         draw: ImageDraw.ImageDraw,
         center_x: float,
@@ -551,6 +573,489 @@ class SceneRenderer:
                     width=max(1, int(height * 0.014)),
                 )
 
+    def _draw_face(
+        self,
+        draw: ImageDraw.ImageDraw,
+        center_x: float,
+        head_y: float,
+        head_radius: float,
+        skin: tuple[int, int, int],
+        *,
+        hair: tuple[int, int, int] = (42, 30, 24),
+        turban: tuple[int, int, int] | None = None,
+        mouth: str = "neutral",
+        moustache: bool = False,
+        ink: tuple[int, int, int] = (26, 22, 20),
+        outline: int = 3,
+    ) -> None:
+        face = mix_color(skin, (255, 252, 240), 0.76)
+        outline = max(2, int(outline))
+        ear_radius = head_radius * 0.18
+        for side in (-1, 1):
+            ear_x = center_x + side * head_radius * 0.94
+            draw.ellipse(
+                (
+                    ear_x - ear_radius,
+                    head_y - ear_radius * 0.10,
+                    ear_x + ear_radius,
+                    head_y + ear_radius * 0.85,
+                ),
+                fill=face,
+                outline=ink,
+                width=outline,
+            )
+        draw.ellipse(
+            (
+                center_x - head_radius,
+                head_y - head_radius,
+                center_x + head_radius,
+                head_y + head_radius,
+            ),
+            fill=face,
+            outline=ink,
+            width=outline,
+        )
+        draw.pieslice(
+            (
+                center_x - head_radius * 1.04,
+                head_y - head_radius * 1.08,
+                center_x + head_radius * 1.04,
+                head_y + head_radius * 0.62,
+            ),
+            180,
+            360,
+            fill=hair,
+            outline=ink,
+            width=outline,
+        )
+        if turban is not None:
+            turban_top = head_y - head_radius * 1.04
+            turban_bottom = head_y - head_radius * 0.54
+            draw.rounded_rectangle(
+                (
+                    center_x - head_radius * 1.08,
+                    turban_top,
+                    center_x + head_radius * 1.08,
+                    turban_bottom,
+                ),
+                radius=head_radius * 0.24,
+                fill=turban,
+                outline=ink,
+                width=outline,
+            )
+            draw.line(
+                (
+                    center_x - head_radius * 1.02,
+                    turban_bottom - head_radius * 0.12,
+                    center_x + head_radius * 1.02,
+                    turban_bottom - head_radius * 0.12,
+                ),
+                fill=mix_color(turban, ink, 0.24),
+                width=max(1, outline),
+            )
+            draw.ellipse(
+                (
+                    center_x - head_radius * 0.15,
+                    turban_top - head_radius * 0.16,
+                    center_x + head_radius * 0.15,
+                    turban_top + head_radius * 0.10,
+                ),
+                fill=turban,
+                outline=ink,
+                width=outline,
+            )
+        eye_y = head_y + head_radius * 0.10
+        eye_dx = head_radius * 0.38
+        eye_width = head_radius * 0.24
+        eye_height = head_radius * 0.30
+        for side in (-1, 1):
+            eye_x = center_x + side * eye_dx
+            draw.ellipse(
+                (
+                    eye_x - eye_width,
+                    eye_y - eye_height,
+                    eye_x + eye_width,
+                    eye_y + eye_height,
+                ),
+                fill=(255, 251, 240),
+                outline=ink,
+                width=max(1, outline - 1),
+            )
+            pupil_radius = eye_width * 0.40
+            pupil_x = eye_x + side * head_radius * 0.018
+            pupil_y = eye_y + eye_height * 0.10
+            draw.ellipse(
+                (
+                    pupil_x - pupil_radius,
+                    pupil_y - pupil_radius,
+                    pupil_x + pupil_radius,
+                    pupil_y + pupil_radius,
+                ),
+                fill=(22, 19, 18),
+            )
+            draw.ellipse(
+                (
+                    pupil_x - pupil_radius * 0.40,
+                    pupil_y - pupil_radius * 0.55,
+                    pupil_x + pupil_radius * 0.06,
+                    pupil_y - pupil_radius * 0.10,
+                ),
+                fill=(255, 255, 255),
+            )
+            brow_y = eye_y - eye_height * 1.45
+            draw.arc(
+                (
+                    eye_x - eye_width * 1.20,
+                    brow_y - eye_height * 0.25,
+                    eye_x + eye_width * 1.20,
+                    brow_y + eye_height * 0.55,
+                ),
+                205,
+                335,
+                fill=ink,
+                width=max(2, outline),
+            )
+        draw.arc(
+            (
+                center_x - head_radius * 0.08,
+                head_y + head_radius * 0.30,
+                center_x + head_radius * 0.10,
+                head_y + head_radius * 0.48,
+            ),
+            25,
+            150,
+            fill=mix_color(skin, ink, 0.40),
+            width=max(1, outline - 1),
+        )
+        mouth_y = head_y + head_radius * 0.62
+        if mouth == "laugh":
+            draw.ellipse(
+                (
+                    center_x - head_radius * 0.30,
+                    mouth_y - head_radius * 0.16,
+                    center_x + head_radius * 0.30,
+                    mouth_y + head_radius * 0.26,
+                ),
+                fill=(80, 31, 28),
+                outline=ink,
+                width=max(1, outline),
+            )
+            draw.ellipse(
+                (
+                    center_x - head_radius * 0.17,
+                    mouth_y + head_radius * 0.08,
+                    center_x + head_radius * 0.17,
+                    mouth_y + head_radius * 0.24,
+                ),
+                fill=(226, 142, 126),
+            )
+        elif mouth == "surprised":
+            draw.ellipse(
+                (
+                    center_x - head_radius * 0.16,
+                    mouth_y - head_radius * 0.12,
+                    center_x + head_radius * 0.16,
+                    mouth_y + head_radius * 0.22,
+                ),
+                fill=(80, 31, 28),
+                outline=ink,
+                width=max(1, outline),
+            )
+        elif mouth in {"sad", "frown"}:
+            draw.arc(
+                (
+                    center_x - head_radius * 0.28,
+                    mouth_y + head_radius * 0.06,
+                    center_x + head_radius * 0.28,
+                    mouth_y + head_radius * 0.34,
+                ),
+                200,
+                340,
+                fill=ink,
+                width=max(2, outline),
+            )
+        elif mouth == "talk":
+            draw.ellipse(
+                (
+                    center_x - head_radius * 0.15,
+                    mouth_y - head_radius * 0.08,
+                    center_x + head_radius * 0.15,
+                    mouth_y + head_radius * 0.18,
+                ),
+                fill=(80, 31, 28),
+                outline=ink,
+                width=max(1, outline),
+            )
+        else:
+            draw.arc(
+                (
+                    center_x - head_radius * 0.28,
+                    mouth_y - head_radius * 0.14,
+                    center_x + head_radius * 0.28,
+                    mouth_y + head_radius * 0.18,
+                ),
+                20,
+                160,
+                fill=ink,
+                width=max(2, outline),
+            )
+        if moustache:
+            for side in (-1, 1):
+                draw.arc(
+                    (
+                        center_x + side * head_radius * 0.02 - head_radius * 0.24,
+                        mouth_y - head_radius * 0.20,
+                        center_x + side * head_radius * 0.02 + head_radius * 0.24,
+                        mouth_y + head_radius * 0.04,
+                    ),
+                    200 if side < 0 else 340,
+                    340 if side < 0 else 480,
+                    fill=ink,
+                    width=max(2, outline + 1),
+                )
+
+    def _draw_person(
+        self,
+        draw: ImageDraw.ImageDraw,
+        center_x: float,
+        base_y: float,
+        person_height: float,
+        skin: tuple[int, int, int],
+        shirt: tuple[int, int, int],
+        lower: tuple[int, int, int],
+        *,
+        hair: tuple[int, int, int] = (42, 30, 24),
+        turban: tuple[int, int, int] | None = None,
+        coat: tuple[int, int, int] | None = None,
+        mouth: str = "neutral",
+        moustache: bool = False,
+        show_head: bool = True,
+    ) -> None:
+        ink = (26, 22, 20)
+        height = person_height
+        outline = max(2, int(round(height * 0.010)))
+        head_radius = height * 0.155
+        head_y = base_y - height * 0.80
+        shoulder_y = head_y + head_radius * 0.94
+        waist_y = base_y - height * 0.30
+        hip_y = base_y - height * 0.24
+        shoulder_half = head_radius * 1.02
+        waist_half = head_radius * 0.80
+        foot_spread = head_radius * 0.42
+        leg_width = max(2, int(round(height * 0.026)))
+        arm_width = max(2, int(round(height * 0.024)))
+        face = mix_color(skin, (255, 252, 240), 0.76)
+        shadow_color = mix_color(lower, ink, 0.62)
+        draw.ellipse(
+            (
+                center_x - head_radius * 1.10,
+                base_y - head_radius * 0.10,
+                center_x + head_radius * 1.10,
+                base_y + head_radius * 0.10,
+            ),
+            fill=shadow_color,
+        )
+        for side in (-1, 1):
+            hip_x = center_x + side * head_radius * 0.26
+            foot_x = center_x + side * foot_spread
+            draw.line(
+                (hip_x, hip_y, foot_x, base_y - height * 0.018),
+                fill=ink,
+                width=leg_width + outline * 2,
+            )
+            draw.line(
+                (hip_x, hip_y, foot_x, base_y - height * 0.018),
+                fill=mix_color(skin, lower, 0.35),
+                width=leg_width,
+            )
+            foot_width = head_radius * 0.30
+            foot_height = head_radius * 0.15
+            draw.ellipse(
+                (
+                    foot_x - foot_width,
+                    base_y - foot_height,
+                    foot_x + foot_width,
+                    base_y + foot_height * 0.35,
+                ),
+                fill=ink,
+            )
+            draw.ellipse(
+                (
+                    foot_x - foot_width * 0.72,
+                    base_y - foot_height * 0.72,
+                    foot_x + foot_width * 0.72,
+                    base_y + foot_height * 0.06,
+                ),
+                fill=mix_color(lower, ink, 0.25),
+            )
+        draw.polygon(
+            [
+                (center_x - waist_half * 1.12, waist_y),
+                (center_x + waist_half * 1.12, waist_y),
+                (center_x + waist_half * 1.48, base_y - height * 0.09),
+                (center_x - waist_half * 1.48, base_y - height * 0.09),
+            ],
+            fill=lower,
+            outline=ink,
+            width=outline,
+        )
+        draw.line(
+            (
+                center_x - waist_half * 1.34,
+                base_y - height * 0.15,
+                center_x + waist_half * 1.34,
+                base_y - height * 0.15,
+            ),
+            fill=mix_color(lower, ink, 0.28),
+            width=max(2, outline),
+        )
+        draw.polygon(
+            [
+                (center_x - shoulder_half, shoulder_y),
+                (center_x + shoulder_half, shoulder_y),
+                (center_x + waist_half, waist_y),
+                (center_x - waist_half, waist_y),
+            ],
+            fill=shirt,
+            outline=ink,
+            width=outline,
+        )
+        draw.line(
+            (
+                center_x - head_radius * 0.38,
+                shoulder_y + head_radius * 0.06,
+                center_x,
+                shoulder_y + head_radius * 0.42,
+            ),
+            fill=ink,
+            width=max(2, outline),
+        )
+        draw.line(
+            (
+                center_x + head_radius * 0.38,
+                shoulder_y + head_radius * 0.06,
+                center_x,
+                shoulder_y + head_radius * 0.42,
+            ),
+            fill=ink,
+            width=max(2, outline),
+        )
+        for side in (-1, 1):
+            shoulder_x = center_x + side * shoulder_half * 0.88
+            hand_x = center_x + side * head_radius * 1.24
+            hand_y = waist_y + head_radius * 0.08
+            draw.line(
+                (shoulder_x, shoulder_y + head_radius * 0.14, hand_x, hand_y),
+                fill=ink,
+                width=arm_width + outline * 2,
+            )
+            draw.line(
+                (shoulder_x, shoulder_y + head_radius * 0.14, hand_x, hand_y),
+                fill=shirt,
+                width=arm_width,
+            )
+            hand_radius = head_radius * 0.19
+            draw.ellipse(
+                (
+                    hand_x - hand_radius,
+                    hand_y - hand_radius,
+                    hand_x + hand_radius,
+                    hand_y + hand_radius,
+                ),
+                fill=ink,
+            )
+            draw.ellipse(
+                (
+                    hand_x - hand_radius * 0.72,
+                    hand_y - hand_radius * 0.72,
+                    hand_x + hand_radius * 0.72,
+                    hand_y + hand_radius * 0.72,
+                ),
+                fill=face,
+            )
+        if coat is not None:
+            draw.polygon(
+                [
+                    (center_x - shoulder_half * 0.96, shoulder_y + head_radius * 0.05),
+                    (center_x + shoulder_half * 0.96, shoulder_y + head_radius * 0.05),
+                    (center_x + waist_half * 1.10, waist_y + head_radius * 0.16),
+                    (center_x - waist_half * 1.10, waist_y + head_radius * 0.16),
+                ],
+                fill=coat,
+                outline=ink,
+                width=outline,
+            )
+            draw.line(
+                (
+                    center_x,
+                    shoulder_y + head_radius * 0.10,
+                    center_x,
+                    waist_y + head_radius * 0.16,
+                ),
+                fill=ink,
+                width=max(2, outline),
+            )
+            for side in (-1, 1):
+                draw.line(
+                    (
+                        center_x + side * shoulder_half * 0.58,
+                        shoulder_y + head_radius * 0.10,
+                        center_x + side * head_radius * 0.08,
+                        shoulder_y + head_radius * 0.50,
+                    ),
+                    fill=ink,
+                    width=max(2, outline),
+                )
+            for index in range(3):
+                button_y = shoulder_y + head_radius * (0.66 + index * 0.26)
+                draw.ellipse(
+                    (
+                        center_x - head_radius * 0.045,
+                        button_y - head_radius * 0.045,
+                        center_x + head_radius * 0.045,
+                        button_y + head_radius * 0.045,
+                    ),
+                    fill=ink,
+                )
+            draw.arc(
+                (
+                    center_x - head_radius * 0.54,
+                    shoulder_y + head_radius * 0.04,
+                    center_x + head_radius * 0.54,
+                    shoulder_y + head_radius * 0.72,
+                ),
+                15,
+                165,
+                fill=mix_color(coat, (54, 72, 78), 0.55),
+                width=max(2, outline),
+            )
+        if show_head:
+            neck_width = head_radius * 0.30
+            draw.rectangle(
+                (
+                    center_x - neck_width,
+                    shoulder_y - head_radius * 0.12,
+                    center_x + neck_width,
+                    shoulder_y + head_radius * 0.14,
+                ),
+                fill=face,
+                outline=ink,
+                width=outline,
+            )
+            self._draw_face(
+                draw,
+                center_x,
+                head_y,
+                head_radius,
+                skin,
+                hair=hair,
+                turban=turban,
+                mouth=mouth,
+                moustache=moustache,
+                ink=ink,
+                outline=outline,
+            )
+
     def _draw_hut(
         self,
         draw: ImageDraw.ImageDraw,
@@ -562,31 +1067,54 @@ class SceneRenderer:
         roof: tuple[int, int, int],
         accent: tuple[int, int, int],
     ) -> None:
+        ink = mix_color(wall, (0, 0, 0), 0.58)
+        outline = max(2, int(hut_height * 0.045))
         draw.rectangle(
             (center_x - hut_width / 2, base_y - hut_height, center_x + hut_width / 2, base_y),
             fill=wall,
+            outline=ink,
+            width=outline,
         )
-        draw.polygon(
-            [
-                (center_x - hut_width * 0.62, base_y - hut_height),
-                (center_x + hut_width * 0.62, base_y - hut_height),
-                (center_x, base_y - hut_height * 1.62),
-            ],
-            fill=roof,
+        roof_points = [
+            (center_x - hut_width * 0.62, base_y - hut_height),
+            (center_x + hut_width * 0.62, base_y - hut_height),
+            (center_x, base_y - hut_height * 1.62),
+        ]
+        draw.polygon(roof_points, fill=roof, outline=ink, width=outline)
+        for index in range(1, 5):
+            line_y = base_y - hut_height * (1.0 + 0.105 * index)
+            half_width = hut_width * (0.60 - 0.095 * index)
+            draw.line(
+                (center_x - half_width, line_y, center_x + half_width, line_y),
+                fill=mix_color(roof, (0, 0, 0), 0.26),
+                width=max(1, outline // 2),
+            )
+        door = (
+            center_x - hut_width * 0.10,
+            base_y - hut_height * 0.48,
+            center_x + hut_width * 0.10,
+            base_y,
         )
-        draw.rectangle(
-            (center_x - hut_width * 0.10, base_y - hut_height * 0.48, center_x + hut_width * 0.10, base_y),
-            fill=mix_color(wall, (0, 0, 0), 0.42),
+        draw.rectangle(door, fill=mix_color(wall, (0, 0, 0), 0.48), outline=ink, width=max(2, outline // 2))
+        window = (
+            center_x - hut_width * 0.33,
+            base_y - hut_height * 0.74,
+            center_x - hut_width * 0.20,
+            base_y - hut_height * 0.56,
         )
-        draw.rectangle(
-            (center_x - hut_width * 0.33, base_y - hut_height * 0.74, center_x - hut_width * 0.20, base_y - hut_height * 0.56),
-            fill=accent,
-        )
+        draw.rectangle(window, fill=accent, outline=ink, width=max(2, outline // 2))
         draw.line(
             (center_x - hut_width * 0.52, base_y - hut_height, center_x + hut_width * 0.52, base_y - hut_height),
-            fill=mix_color(roof, (0, 0, 0), 0.20),
-            width=max(1, int(hut_height * 0.035)),
+            fill=ink,
+            width=max(2, int(hut_height * 0.045)),
         )
+        for side in (-1, 1):
+            post_x = center_x + side * hut_width * 0.56
+            draw.line(
+                (post_x, base_y - hut_height * 0.10, post_x, base_y + hut_height * 0.02),
+                fill=ink,
+                width=max(2, outline),
+            )
 
     def _draw_palm(
         self,
@@ -597,26 +1125,60 @@ class SceneRenderer:
         trunk: tuple[int, int, int],
         leaf: tuple[int, int, int],
     ) -> None:
+        ink = mix_color(trunk, (0, 0, 0), 0.62)
+        outline = max(2, int(palm_height * 0.010))
         top_y = base_y - palm_height * 0.72
+        trunk_width = max(2, int(palm_height * 0.035))
+        draw.line(
+            (center_x, base_y, center_x + palm_height * 0.03, top_y),
+            fill=ink,
+            width=trunk_width + outline * 2,
+        )
         draw.line(
             (center_x, base_y, center_x + palm_height * 0.03, top_y),
             fill=trunk,
-            width=max(2, int(palm_height * 0.035)),
+            width=trunk_width,
         )
         for index in range(7):
             angle = math.radians(-160 + index * 27)
             length = palm_height * (0.25 + 0.04 * (index % 3))
             end_x = center_x + math.cos(angle) * length
             end_y = top_y + math.sin(angle) * length * 0.55
+            leaf_width = max(2, int(palm_height * 0.018))
+            draw.line(
+                (center_x, top_y, end_x, end_y),
+                fill=ink,
+                width=leaf_width + outline * 2,
+            )
             draw.line(
                 (center_x, top_y, end_x, end_y),
                 fill=leaf,
-                width=max(2, int(palm_height * 0.018)),
+                width=leaf_width,
+            )
+            draw.line(
+                (end_x, end_y, end_x + math.cos(angle + 0.9) * length * 0.35, end_y + math.sin(angle + 0.9) * length * 0.22),
+                fill=ink,
+                width=max(2, int(palm_height * 0.010) + outline),
             )
             draw.line(
                 (end_x, end_y, end_x + math.cos(angle + 0.9) * length * 0.35, end_y + math.sin(angle + 0.9) * length * 0.22),
                 fill=leaf,
                 width=max(1, int(palm_height * 0.010)),
+            )
+        for side in (-1, 1):
+            coconut_x = center_x + side * palm_height * 0.035
+            coconut_y = top_y + palm_height * 0.035
+            radius = palm_height * 0.025
+            draw.ellipse(
+                (
+                    coconut_x - radius,
+                    coconut_y - radius,
+                    coconut_x + radius,
+                    coconut_y + radius,
+                ),
+                fill=mix_color(trunk, (0, 0, 0), 0.25),
+                outline=ink,
+                width=max(1, outline),
             )
 
     def _draw_bottle(
@@ -629,6 +1191,8 @@ class SceneRenderer:
         body: tuple[int, int, int],
         cap: tuple[int, int, int],
     ) -> None:
+        ink = mix_color(body, (0, 0, 0), 0.58)
+        outline = max(1, int(bottle_width * 0.10))
         draw.rounded_rectangle(
             (
                 center_x - bottle_width / 2,
@@ -638,6 +1202,8 @@ class SceneRenderer:
             ),
             radius=bottle_width * 0.16,
             fill=body,
+            outline=ink,
+            width=outline,
         )
         draw.rectangle(
             (
@@ -647,6 +1213,8 @@ class SceneRenderer:
                 base_y - bottle_height * 0.64,
             ),
             fill=cap,
+            outline=ink,
+            width=outline,
         )
         draw.rectangle(
             (
@@ -702,15 +1270,21 @@ class SceneRenderer:
         left = center_x - fridge_width / 2
         top = base_y - fridge_height
         right = center_x + fridge_width / 2
+        ink = mix_color(body, (0, 0, 0), 0.62)
+        outline = max(2, int(fridge_width * 0.022))
         draw.rounded_rectangle(
             (left, top, right, base_y),
             radius=fridge_width * 0.035,
             fill=body,
+            outline=ink,
+            width=outline,
         )
         draw.rounded_rectangle(
             (left + fridge_width * 0.035, top + fridge_height * 0.055, right - fridge_width * 0.035, base_y - fridge_height * 0.06),
             radius=fridge_width * 0.025,
             fill=interior,
+            outline=ink,
+            width=max(2, outline // 2),
         )
         draw.rectangle(
             (left + fridge_width * 0.035, top + fridge_height * 0.36, right - fridge_width * 0.035, top + fridge_height * 0.385),
@@ -846,70 +1420,55 @@ class SceneRenderer:
             show_head=False,
         )
         head_x = fridge_center_x + fridge_width * 0.01
-        head_y = fridge_base_y - fridge_height * 0.57
-        head_radius = body_height * 0.095
-        draw.line(
+        head_y = fridge_base_y - fridge_height * 0.55
+        head_radius = body_height * 0.155
+        ink = (26, 22, 20)
+        outline = max(2, int(round(body_height * 0.010)))
+        arm_width = max(2, int(round(body_height * 0.026)))
+        for start, end in (
             (
-                body_x + body_height * 0.06,
-                fridge_base_y - body_height * 0.68,
-                head_x - head_radius * 0.55,
-                head_y + head_radius * 0.65,
+                (
+                    body_x + body_height * 0.06,
+                    fridge_base_y - body_height * 0.68,
+                    head_x - head_radius * 0.55,
+                    head_y + head_radius * 0.72,
+                ),
+                (
+                    body_x + body_height * 0.06,
+                    fridge_base_y - body_height * 0.68,
+                    head_x - head_radius * 0.55,
+                    head_y + head_radius * 0.72,
+                ),
             ),
-            fill=skin,
-            width=max(3, int(body_height * 0.045)),
-        )
-        draw.line(
             (
-                body_x + body_height * 0.055,
-                fridge_base_y - body_height * 0.62,
-                fridge_center_x - fridge_width * 0.02,
-                fridge_base_y - fridge_height * 0.42,
+                (
+                    body_x + body_height * 0.055,
+                    fridge_base_y - body_height * 0.62,
+                    fridge_center_x - fridge_width * 0.02,
+                    fridge_base_y - fridge_height * 0.42,
+                ),
+                (
+                    body_x + body_height * 0.055,
+                    fridge_base_y - body_height * 0.62,
+                    fridge_center_x - fridge_width * 0.02,
+                    fridge_base_y - fridge_height * 0.42,
+                ),
             ),
-            fill=skin,
-            width=max(3, int(body_height * 0.040)),
-        )
-        draw.ellipse(
-            (head_x - head_radius, head_y - head_radius, head_x + head_radius, head_y + head_radius),
-            fill=skin,
-        )
-        draw.pieslice(
-            (
-                head_x - head_radius * 1.04,
-                head_y - head_radius * 1.05,
-                head_x + head_radius * 1.04,
-                head_y + head_radius * 0.65,
-            ),
-            180,
-            360,
-            fill=(42, 30, 24),
-        )
-        draw.rounded_rectangle(
-            (
-                head_x - head_radius * 1.05,
-                head_y - head_radius * 0.95,
-                head_x + head_radius * 1.05,
-                head_y - head_radius * 0.58,
-            ),
-            radius=head_radius * 0.25,
-            fill=turban,
-        )
-        for side in (-1, 1):
-            eye_x = head_x + side * head_radius * 0.34
-            draw.ellipse(
-                (eye_x - head_radius * 0.09, head_y - head_radius * 0.03, eye_x + head_radius * 0.09, head_y + head_radius * 0.15),
-                fill=(38, 28, 24),
-            )
-        draw.line(
-            (head_x - head_radius * 0.22, head_y + head_radius * 0.40, head_x + head_radius * 0.22, head_y + head_radius * 0.40),
-            fill=(48, 32, 24),
-            width=max(1, int(body_height * 0.014)),
-        )
-        draw.arc(
-            (head_x - head_radius * 0.25, head_y + head_radius * 0.39, head_x + head_radius * 0.25, head_y + head_radius * 0.68),
-            20,
-            160,
-            fill=mix_color(skin, (0, 0, 0), 0.38),
-            width=max(1, int(body_height * 0.006)),
+        ):
+            draw.line(start, fill=ink, width=arm_width + outline * 2)
+            draw.line(end, fill=skin, width=arm_width)
+        self._draw_face(
+            draw,
+            head_x,
+            head_y,
+            head_radius,
+            skin,
+            hair=(42, 30, 24),
+            turban=turban,
+            mouth="neutral",
+            moustache=True,
+            ink=ink,
+            outline=outline,
         )
 
     def _draw_village(self, scene: dict[str, Any]) -> Image.Image:
@@ -973,6 +1532,73 @@ class SceneRenderer:
                 fill=mix_color(palette["ground"], palette["mid"], 0.48),
                 width=1,
             )
+        path_color = mix_color(palette["horizon"], palette["ground"], 0.56)
+        draw.polygon(
+            [
+                (width * 0.43, horizon_y),
+                (width * 0.57, horizon_y),
+                (width * 0.78, height),
+                (width * 0.22, height),
+            ],
+            fill=path_color,
+            outline=mix_color(path_color, (0, 0, 0), 0.32),
+            width=max(2, int(width * 0.004)),
+        )
+        draw.polygon(
+            [
+                (width * 0.46, horizon_y),
+                (width * 0.54, horizon_y),
+                (width * 0.68, height),
+                (width * 0.32, height),
+            ],
+            fill=mix_color(path_color, palette["accent"], 0.10),
+        )
+        rng = random.Random(seed + 41)
+        grass_color = mix_color(palette["ground"], palette["mid"], 0.55)
+        for _ in range(110):
+            grass_x = rng.uniform(0.0, width)
+            grass_y = rng.uniform(horizon_y + height * 0.02, height * 0.96)
+            grass_height = rng.uniform(height * 0.006, height * 0.022)
+            draw.line(
+                (
+                    grass_x,
+                    grass_y,
+                    grass_x + rng.uniform(-grass_height * 0.35, grass_height * 0.35),
+                    grass_y - grass_height,
+                ),
+                fill=grass_color,
+                width=max(1, int(height * 0.0015)),
+            )
+        fence_color = mix_color(palette["ground"], (0, 0, 0), 0.28)
+        for index in range(12):
+            fence_x = width * (0.035 + index * 0.086)
+            fence_y = height * (0.700 + 0.012 * (index % 3))
+            draw.line(
+                (fence_x, fence_y, fence_x, fence_y + height * 0.038),
+                fill=fence_color,
+                width=max(2, int(width * 0.004)),
+            )
+            draw.line(
+                (fence_x, fence_y + height * 0.010, fence_x + width * 0.086, fence_y + height * 0.010),
+                fill=fence_color,
+                width=max(2, int(width * 0.003)),
+            )
+        for side in (-1, 1):
+            bush_x = width * (0.07 if side < 0 else 0.93)
+            bush_y = height * 0.875
+            bush_width = width * 0.16
+            bush_height = height * 0.070
+            draw.ellipse(
+                (
+                    bush_x - bush_width / 2,
+                    bush_y - bush_height / 2,
+                    bush_x + bush_width / 2,
+                    bush_y + bush_height / 2,
+                ),
+                fill=mix_color(palette["ground"], palette["mid"], 0.38),
+                outline=mix_color(palette["ground"], (0, 0, 0), 0.55),
+                width=max(2, int(width * 0.004)),
+            )
         wall = mix_color(palette["horizon"], palette["ground"], 0.38)
         roof = mix_color(palette["ground"], palette["mid"], 0.55)
         self._draw_hut(draw, width * 0.30, height * 0.635, width * 0.090, height * 0.070, wall, roof, palette["accent"])
@@ -1000,11 +1626,11 @@ class SceneRenderer:
         friend_lower = mix_color(palette["ground"], palette["mid"], 0.55)
         turban = (238, 230, 204)
         if variant == "work":
-            self._draw_plough(draw, width * 0.30, height * 0.79, width * 0.11, mix_color(palette["ground"], (0, 0, 0), 0.12), palette["accent"])
+            self._draw_plough(draw, width * 0.30, height * 0.70, width * 0.11, mix_color(palette["ground"], (0, 0, 0), 0.12), palette["accent"])
             self._draw_person(
                 draw,
                 width * 0.45,
-                height * 0.78,
+                height * 0.70,
                 height * 0.215,
                 skin,
                 farmer_shirt,
@@ -1018,7 +1644,7 @@ class SceneRenderer:
                 self._draw_person(
                     draw,
                     width * person_x,
-                    height * 0.79,
+                    height * 0.70,
                     height * (0.185 if index != 1 else 0.205),
                     skin if index != 1 else mix_color(skin, palette["horizon"], 0.08),
                     farmer_shirt if index != 1 else friend_shirt,
@@ -1034,7 +1660,7 @@ class SceneRenderer:
             self._draw_person(
                 draw,
                 width * 0.42,
-                height * 0.79,
+                height * 0.70,
                 height * 0.210,
                 skin,
                 farmer_shirt,
@@ -1046,7 +1672,7 @@ class SceneRenderer:
             self._draw_person(
                 draw,
                 width * 0.58,
-                height * 0.79,
+                height * 0.70,
                 height * 0.200,
                 mix_color(skin, palette["horizon"], 0.08),
                 friend_shirt,
@@ -1102,7 +1728,7 @@ class SceneRenderer:
         self._draw_person(
             draw,
             width * 0.34,
-            height * 0.73,
+            height * 0.66,
             height * 0.225,
             skin,
             patient_shirt,
@@ -1114,7 +1740,7 @@ class SceneRenderer:
         self._draw_person(
             draw,
             width * 0.65,
-            height * 0.67,
+            height * 0.60,
             height * 0.235,
             mix_color(skin, palette["horizon"], 0.06),
             doctor_shirt,
@@ -1123,14 +1749,20 @@ class SceneRenderer:
             mouth="neutral",
         )
         desk_top = height * 0.625
+        ink = mix_color(palette["ground"], (0, 0, 0), 0.58)
+        outline = max(2, int(width * 0.005))
         draw.rounded_rectangle(
             (width * 0.12, desk_top, width * 0.88, desk_top + height * 0.055),
             radius=height * 0.015,
             fill=mix_color(palette["horizon"], palette["ground"], 0.42),
+            outline=ink,
+            width=outline,
         )
         draw.rectangle(
             (width * 0.16, desk_top + height * 0.045, width * 0.84, height * 0.78),
             fill=mix_color(palette["ground"], palette["mid"], 0.58),
+            outline=ink,
+            width=outline,
         )
         self._draw_bottle(
             draw,
@@ -1157,9 +1789,26 @@ class SceneRenderer:
             width=max(2, int(width * 0.005)),
         )
         draw.line((width * 0.40, height * 0.30, width * 0.40, height * 0.46), fill=mix_color(palette["ground"], (0, 0, 0), 0.15), width=2)
-        draw.rectangle((width * 0.18, height * 0.68, width * 0.44, height * 0.72), fill=mix_color(palette["horizon"], palette["ground"], 0.40))
-        draw.rectangle((width * 0.21, height * 0.72, width * 0.24, height * 0.86), fill=mix_color(palette["ground"], (0, 0, 0), 0.20))
-        draw.rectangle((width * 0.38, height * 0.72, width * 0.41, height * 0.86), fill=mix_color(palette["ground"], (0, 0, 0), 0.20))
+        ink = mix_color(palette["ground"], (0, 0, 0), 0.58)
+        outline = max(2, int(width * 0.004))
+        draw.rectangle(
+            (width * 0.18, height * 0.68, width * 0.44, height * 0.72),
+            fill=mix_color(palette["horizon"], palette["ground"], 0.40),
+            outline=ink,
+            width=outline,
+        )
+        draw.rectangle(
+            (width * 0.21, height * 0.72, width * 0.24, height * 0.86),
+            fill=mix_color(palette["ground"], (0, 0, 0), 0.20),
+            outline=ink,
+            width=outline,
+        )
+        draw.rectangle(
+            (width * 0.38, height * 0.72, width * 0.41, height * 0.86),
+            fill=mix_color(palette["ground"], (0, 0, 0), 0.20),
+            outline=ink,
+            width=outline,
+        )
         self._draw_bottle(
             draw,
             width * 0.31,
@@ -1175,6 +1824,15 @@ class SceneRenderer:
         fridge_base = height * 0.80
         fridge_width = width * 0.24
         fridge_height = height * 0.46
+        draw.ellipse(
+            (
+                fridge_x - fridge_width * 0.62,
+                fridge_base - fridge_height * 0.035,
+                fridge_x + fridge_width * 0.62,
+                fridge_base + fridge_height * 0.035,
+            ),
+            fill=mix_color(palette["ground"], (0, 0, 0), 0.58),
+        )
         self._draw_fridge(
             draw,
             fridge_x,
@@ -1200,7 +1858,7 @@ class SceneRenderer:
         self._draw_person(
             draw,
             width * 0.35,
-            height * 0.79,
+            height * 0.70,
             height * 0.205,
             mix_color(skin, palette["horizon"], 0.08),
             mix_color(palette["sky_mid"], palette["water"], 0.40),
@@ -1654,6 +2312,7 @@ class SceneRenderer:
             world = self._draw_kitchen(scene)
         else:
             world = self._draw_terrain(scene)
+        world = self._painterly_finish(world, int(scene.get("seed", 0)))
         self._world_cache[key] = world
         return world
 
