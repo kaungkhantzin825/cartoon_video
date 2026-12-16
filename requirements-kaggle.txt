@@ -1,0 +1,8 @@
+# Kaggle already provides NumPy and Pillow.
+# Installing the full requirements.txt can upgrade them and trigger
+# dependency conflicts with Kaggle's preinstalled packages.
+#
+# Use this file in Kaggle:
+#   pip install -r requirements-kaggle.txt
+uharfbuzz>=0.37
+freetype-py>=2.4

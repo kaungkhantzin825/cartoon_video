@@ -28,6 +28,8 @@ Python packages:
 pip install -r requirements.txt
 ```
 
+On Kaggle, use `requirements-kaggle.txt` instead. It leaves Kaggle's preinstalled NumPy and Pillow untouched and avoids dependency conflicts with Kaggle's own packages.
+
 ## Quick start (Windows)
 
 ```powershell
@@ -125,7 +127,7 @@ Kaggle quick version:
 ```bash
 git clone https://github.com/kaungkhantzin825/cartoon_video.git
 cd cartoon_video
-pip install -q -r requirements.txt
+pip install -q -r requirements-kaggle.txt
 python main.py --storyboard storyboards/foe_tote.json --preview
 python main.py --storyboard storyboards/foe_tote.json --output output/foe_tote.mp4
 python src/qa_checker.py output/foe_tote.mp4 --report output/foe_tote_qa.json
@@ -138,6 +140,7 @@ cartoon_video/
   main.py                 CLI entry point
   config.py               Resolution, audio, subtitle, QA settings
   requirements.txt        Python dependencies
+  requirements-kaggle.txt Kaggle-only dependencies (no NumPy/Pillow upgrade)
   fonts/                  Bundled Noto Sans Myanmar fonts
   storyboards/            JSON story and scene definitions
   src/

@@ -30,12 +30,14 @@ If the folder already exists in the same session:
 
 ## 3. Install dependencies
 
-Kaggle usually includes FFmpeg. Install it only if the command is missing:
+Kaggle already provides NumPy and Pillow. Installing the full `requirements.txt` can upgrade them and trigger dependency conflicts with Kaggle's preinstalled packages. Use the Kaggle-specific file instead:
 
 ```python
 !command -v ffmpeg >/dev/null || (apt-get update -qq && apt-get install -y -qq ffmpeg)
-!pip install -q -r requirements.txt
+!pip install -q -r requirements-kaggle.txt
 ```
+
+If you already ran the full `requirements.txt` and saw resolver conflicts, restart the Kaggle session, then use `requirements-kaggle.txt`.
 
 Verify the tools:
 
@@ -127,6 +129,25 @@ Download it from the Kaggle **Output** panel on the right side of the notebook, 
 5. Run QA and download the MP4
 
 ## Troubleshooting
+
+### `pip's dependency resolver does not currently take into account...`
+
+This comes from Kaggle's preinstalled packages, not from this project. `numpy` and `pillow` were upgraded beyond versions required by Kaggle libraries.
+
+Fix:
+
+1. Use **Run -> Restart & Clear Cell Outputs**.
+2. Install with:
+
+```python
+!pip install -q -r requirements-kaggle.txt
+```
+
+If the imports still work, you can also continue without restarting:
+
+```python
+!python -c "import numpy, PIL, uharfbuzz, freetype; print('dependencies OK')"
+```
 
 ### `ffmpeg and ffprobe must be available in PATH`
 

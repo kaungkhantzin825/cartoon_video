@@ -1,4 +1,4 @@
-numpy>=2.2
-Pillow>=11.0
-uharfbuzz>=0.57
-freetype-py>=2.5
+numpy>=1.26,<3
+Pillow>=10,<14
+uharfbuzz>=0.37
+freetype-py>=2.4
