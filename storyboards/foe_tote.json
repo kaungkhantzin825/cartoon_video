@@ -1,0 +1,452 @@
+{
+  "version": 1,
+  "title": "ကိုဖိုးတုတ် နဲ့ မျက်စဉ်း",
+  "width": 1080,
+  "height": 1920,
+  "fps": 30,
+  "duration": 66.0,
+  "safe_zone": {
+    "top": 160,
+    "bottom": 240,
+    "left": 96,
+    "right": 96
+  },
+  "scenes": [
+    {
+      "id": "village_intro",
+      "start": 0.0,
+      "duration": 6.0,
+      "environment": "village",
+      "variant": "intro",
+      "seed": 71,
+      "palette": {
+        "sky_top": "#0d2438",
+        "sky_mid": "#4b765d",
+        "horizon": "#e7b66d",
+        "ground": "#2e5238",
+        "mid": "#6b8b4e",
+        "accent": "#ffe2a0",
+        "water": "#6ca6a0"
+      },
+      "camera": {
+        "easing": "ease_in_out",
+        "keyframes": [
+          {"t": 0.0, "x": 0.50, "y": 0.54, "zoom": 1.04, "orbit": -2.0, "tilt": -2.0},
+          {"t": 3.0, "x": 0.46, "y": 0.50, "zoom": 1.12, "orbit": 1.0, "tilt": 0.0},
+          {"t": 6.0, "x": 0.53, "y": 0.55, "zoom": 1.06, "orbit": 3.0, "tilt": 2.0}
+        ]
+      }
+    },
+    {
+      "id": "village_work",
+      "start": 6.0,
+      "duration": 5.5,
+      "environment": "village",
+      "variant": "work",
+      "seed": 72,
+      "palette": {
+        "sky_top": "#103048",
+        "sky_mid": "#5a8468",
+        "horizon": "#f0c47a",
+        "ground": "#31583b",
+        "mid": "#78994f",
+        "accent": "#ffe8a8",
+        "water": "#74aaa2"
+      },
+      "camera": {
+        "easing": "ease_in_out",
+        "keyframes": [
+          {"t": 0.0, "x": 0.48, "y": 0.54, "zoom": 1.08, "orbit": 2.0, "tilt": -1.0},
+          {"t": 2.75, "x": 0.44, "y": 0.55, "zoom": 1.18, "orbit": -2.0, "tilt": 1.0},
+          {"t": 5.5, "x": 0.50, "y": 0.53, "zoom": 1.10, "orbit": -4.0, "tilt": 0.0}
+        ]
+      }
+    },
+    {
+      "id": "village_blur",
+      "start": 11.5,
+      "duration": 5.0,
+      "environment": "village",
+      "variant": "blur",
+      "seed": 73,
+      "palette": {
+        "sky_top": "#142a40",
+        "sky_mid": "#557567",
+        "horizon": "#d7ad78",
+        "ground": "#2b4b39",
+        "mid": "#6a8554",
+        "accent": "#f2d79b",
+        "water": "#6b9995"
+      },
+      "camera": {
+        "easing": "ease_in_out",
+        "keyframes": [
+          {"t": 0.0, "x": 0.50, "y": 0.52, "zoom": 1.04, "orbit": -1.0, "tilt": 1.0},
+          {"t": 5.0, "x": 0.50, "y": 0.52, "zoom": 1.16, "orbit": 2.0, "tilt": -1.0}
+        ]
+      }
+    },
+    {
+      "id": "road_town",
+      "start": 16.5,
+      "duration": 5.0,
+      "environment": "map",
+      "seed": 74,
+      "palette": {
+        "sky_top": "#2a2118",
+        "sky_mid": "#8b6a3f",
+        "horizon": "#e3bd79",
+        "ground": "#6a4b2a",
+        "mid": "#b8894f",
+        "accent": "#fff0b3",
+        "water": "#5a7d74"
+      },
+      "camera": {
+        "easing": "ease_in_out",
+        "keyframes": [
+          {"t": 0.0, "x": 0.50, "y": 0.50, "zoom": 1.22, "orbit": 2.0, "tilt": -1.0},
+          {"t": 2.5, "x": 0.49, "y": 0.50, "zoom": 1.10, "orbit": -1.0, "tilt": 1.0},
+          {"t": 5.0, "x": 0.51, "y": 0.49, "zoom": 1.04, "orbit": 0.0, "tilt": 0.0}
+        ]
+      }
+    },
+    {
+      "id": "clinic_exam",
+      "start": 21.5,
+      "duration": 6.0,
+      "environment": "clinic",
+      "seed": 75,
+      "palette": {
+        "sky_top": "#102b2a",
+        "sky_mid": "#3f6b62",
+        "horizon": "#e5d4ad",
+        "ground": "#3b4a45",
+        "mid": "#78968a",
+        "accent": "#fff0b3",
+        "water": "#4f8f8a"
+      },
+      "camera": {
+        "easing": "ease_in_out",
+        "keyframes": [
+          {"t": 0.0, "x": 0.50, "y": 0.50, "zoom": 1.04, "orbit": -1.0, "tilt": -1.0},
+          {"t": 3.0, "x": 0.52, "y": 0.52, "zoom": 1.12, "orbit": 1.0, "tilt": 1.0},
+          {"t": 6.0, "x": 0.48, "y": 0.50, "zoom": 1.08, "orbit": 2.0, "tilt": 0.0}
+        ]
+      }
+    },
+    {
+      "id": "clinic_advice",
+      "start": 27.5,
+      "duration": 7.0,
+      "environment": "clinic",
+      "seed": 76,
+      "palette": {
+        "sky_top": "#17312e",
+        "sky_mid": "#50756a",
+        "horizon": "#f0ddb3",
+        "ground": "#3e4d47",
+        "mid": "#86a293",
+        "accent": "#fff2bc",
+        "water": "#5a9990"
+      },
+      "camera": {
+        "easing": "ease_in_out",
+        "keyframes": [
+          {"t": 0.0, "x": 0.50, "y": 0.52, "zoom": 1.10, "orbit": 2.0, "tilt": 0.0},
+          {"t": 3.5, "x": 0.50, "y": 0.55, "zoom": 1.06, "orbit": -1.0, "tilt": 1.0},
+          {"t": 7.0, "x": 0.52, "y": 0.53, "zoom": 1.12, "orbit": -2.0, "tilt": -1.0}
+        ]
+      }
+    },
+    {
+      "id": "village_return",
+      "start": 34.5,
+      "duration": 4.5,
+      "environment": "village",
+      "variant": "intro",
+      "seed": 77,
+      "palette": {
+        "sky_top": "#2b2033",
+        "sky_mid": "#7a5a52",
+        "horizon": "#e9a56f",
+        "ground": "#3c4634",
+        "mid": "#7e7650",
+        "accent": "#ffd796",
+        "water": "#6e8f88"
+      },
+      "camera": {
+        "easing": "ease_in_out",
+        "keyframes": [
+          {"t": 0.0, "x": 0.50, "y": 0.54, "zoom": 1.08, "orbit": 1.0, "tilt": 1.0},
+          {"t": 4.5, "x": 0.52, "y": 0.52, "zoom": 1.02, "orbit": -2.0, "tilt": -1.0}
+        ]
+      }
+    },
+    {
+      "id": "kitchen_fridge",
+      "start": 39.0,
+      "duration": 7.0,
+      "environment": "kitchen",
+      "seed": 78,
+      "palette": {
+        "sky_top": "#241812",
+        "sky_mid": "#6b422c",
+        "horizon": "#e1b37b",
+        "ground": "#3a2418",
+        "mid": "#8a5a3a",
+        "accent": "#ffe0a0",
+        "water": "#5a7d74"
+      },
+      "camera": {
+        "easing": "ease_in_out",
+        "keyframes": [
+          {"t": 0.0, "x": 0.50, "y": 0.52, "zoom": 1.10, "orbit": -1.0, "tilt": -1.0},
+          {"t": 3.5, "x": 0.54, "y": 0.54, "zoom": 1.16, "orbit": 1.0, "tilt": 1.0},
+          {"t": 7.0, "x": 0.50, "y": 0.53, "zoom": 1.10, "orbit": 2.0, "tilt": 0.0}
+        ]
+      }
+    },
+    {
+      "id": "kitchen_talk",
+      "start": 46.0,
+      "duration": 7.0,
+      "environment": "kitchen",
+      "seed": 79,
+      "palette": {
+        "sky_top": "#201a18",
+        "sky_mid": "#5d4636",
+        "horizon": "#d9b083",
+        "ground": "#34251d",
+        "mid": "#7f5b43",
+        "accent": "#f7dca2",
+        "water": "#657f78"
+      },
+      "camera": {
+        "easing": "ease_in_out",
+        "keyframes": [
+          {"t": 0.0, "x": 0.48, "y": 0.53, "zoom": 1.14, "orbit": 2.0, "tilt": 1.0},
+          {"t": 3.5, "x": 0.46, "y": 0.54, "zoom": 1.08, "orbit": -2.0, "tilt": -1.0},
+          {"t": 7.0, "x": 0.50, "y": 0.52, "zoom": 1.12, "orbit": 1.0, "tilt": 0.0}
+        ]
+      }
+    },
+    {
+      "id": "kitchen_punchline",
+      "start": 53.0,
+      "duration": 6.0,
+      "environment": "kitchen",
+      "seed": 80,
+      "palette": {
+        "sky_top": "#2a1a12",
+        "sky_mid": "#7a4b2e",
+        "horizon": "#efc184",
+        "ground": "#3e2618",
+        "mid": "#94603a",
+        "accent": "#ffe7ad",
+        "water": "#5f877d"
+      },
+      "camera": {
+        "easing": "ease_in_out",
+        "keyframes": [
+          {"t": 0.0, "x": 0.53, "y": 0.54, "zoom": 1.14, "orbit": -1.0, "tilt": 0.0},
+          {"t": 3.0, "x": 0.55, "y": 0.55, "zoom": 1.18, "orbit": 1.0, "tilt": 1.0},
+          {"t": 6.0, "x": 0.51, "y": 0.53, "zoom": 1.12, "orbit": 2.0, "tilt": -1.0}
+        ]
+      }
+    },
+    {
+      "id": "village_gossip",
+      "start": 59.0,
+      "duration": 7.0,
+      "environment": "village",
+      "variant": "gossip",
+      "seed": 81,
+      "palette": {
+        "sky_top": "#14263a",
+        "sky_mid": "#506f5c",
+        "horizon": "#e3b271",
+        "ground": "#2f4f38",
+        "mid": "#718a4d",
+        "accent": "#ffe5a2",
+        "water": "#6b9b95"
+      },
+      "camera": {
+        "easing": "ease_in_out",
+        "keyframes": [
+          {"t": 0.0, "x": 0.50, "y": 0.52, "zoom": 1.04, "orbit": -2.0, "tilt": 1.0},
+          {"t": 3.5, "x": 0.48, "y": 0.54, "zoom": 1.10, "orbit": 1.0, "tilt": -1.0},
+          {"t": 7.0, "x": 0.52, "y": 0.52, "zoom": 1.06, "orbit": 3.0, "tilt": 0.0}
+        ]
+      }
+    }
+  ],
+  "subtitles": [
+    {
+      "start": 0.30,
+      "end": 5.70,
+      "text": "ကိုဖိုးတုတ်က ရွာမှာပဲ နေတဲ့ တောသားစစ်စစ်ပါ။",
+      "style": "default"
+    },
+    {
+      "start": 6.20,
+      "end": 11.20,
+      "text": "ထွန်တုံးကိုင်ပြီး လယ်ထဲ ဆင်းရတဲ့ ဘဝ။",
+      "style": "default"
+    },
+    {
+      "start": 11.70,
+      "end": 16.20,
+      "text": "တစ်နေ့တော့ မျက်စိနည်းနည်း မှုန်လာတယ်။",
+      "style": "default"
+    },
+    {
+      "start": 16.70,
+      "end": 21.20,
+      "text": "ကိုအောင်ကို အဖော်ခေါ်ပြီး မြို့ကို သွားတယ်။",
+      "style": "default"
+    },
+    {
+      "start": 21.70,
+      "end": 27.20,
+      "text": "ဆရာဝန်က မျက်စိကို စစ်ဆေးတယ်။",
+      "style": "default"
+    },
+    {
+      "start": 27.70,
+      "end": 34.20,
+      "text": "မနက်တစ်ခါ၊ ညတစ်ခါ နှစ်စက်စီ ခတ်ပါ။ ဆေးဘူးကို အေးတဲ့နေရာမှာ ထားပါ။",
+      "style": "default"
+    },
+    {
+      "start": 34.70,
+      "end": 39.00,
+      "text": "ကိုဖိုးတုတ် ရွာကို ပြန်လာတယ်။",
+      "style": "default"
+    },
+    {
+      "start": 39.50,
+      "end": 46.20,
+      "text": "နောက်နေ့မနက် ကိုအောင် လာတော့ ရေခဲသေတ္တာထဲ ခေါင်းထိုးနေတာ တွေ့တယ်။",
+      "style": "default"
+    },
+    {
+      "start": 46.70,
+      "end": 53.20,
+      "text": "ဟာ... ဆေးကို အေးတဲ့နေရာမှာ ထားပြီး ခတ်ပါတဲ့။",
+      "style": "default"
+    },
+    {
+      "start": 53.70,
+      "end": 59.20,
+      "text": "ဆေးဘူးကို အေးတဲ့နေရာမှာ သိမ်းခိုင်းတာ၊ ကိုယ်တိုင် ခေါင်းထိုးခိုင်းတာ မဟုတ်ဘူး။",
+      "style": "default"
+    },
+    {
+      "start": 59.70,
+      "end": 65.70,
+      "text": "သတင်းက တစ်ရွာလုံး ပျံ့သွားတယ်။",
+      "style": "default"
+    }
+  ],
+  "audio": {
+    "voiceover": [
+      {
+        "start": 0.30,
+        "duration": 5.20,
+        "text": "ကိုဖိုးတုတ်က ရွာမှာပဲ နေတဲ့ တောသားစစ်စစ်ပါ။",
+        "gain_db": -1.5,
+        "synth": "voice"
+      },
+      {
+        "start": 6.20,
+        "duration": 4.80,
+        "text": "ထွန်တုံးကိုင်ပြီး လယ်ထဲ ဆင်းရတဲ့ ဘဝ။",
+        "gain_db": -1.5,
+        "synth": "voice"
+      },
+      {
+        "start": 11.70,
+        "duration": 4.30,
+        "text": "တစ်နေ့တော့ မျက်စိနည်းနည်း မှုန်လာတယ်။",
+        "gain_db": -1.5,
+        "synth": "voice"
+      },
+      {
+        "start": 16.70,
+        "duration": 4.30,
+        "text": "ကိုအောင်ကို အဖော်ခေါ်ပြီး မြို့ကို သွားတယ်။",
+        "gain_db": -1.5,
+        "synth": "voice"
+      },
+      {
+        "start": 21.70,
+        "duration": 5.30,
+        "text": "ဆရာဝန်က မျက်စိကို စစ်ဆေးတယ်။",
+        "gain_db": -1.5,
+        "synth": "voice"
+      },
+      {
+        "start": 27.70,
+        "duration": 6.30,
+        "text": "မနက်တစ်ခါ၊ ညတစ်ခါ နှစ်စက်စီ ခတ်ပါ။ ဆေးဘူးကို အေးတဲ့နေရာမှာ ထားပါ။",
+        "gain_db": -1.5,
+        "synth": "voice"
+      },
+      {
+        "start": 34.70,
+        "duration": 4.10,
+        "text": "ကိုဖိုးတုတ် ရွာကို ပြန်လာတယ်။",
+        "gain_db": -1.5,
+        "synth": "voice"
+      },
+      {
+        "start": 39.50,
+        "duration": 6.50,
+        "text": "နောက်နေ့မနက် ကိုအောင် လာတော့ ရေခဲသေတ္တာထဲ ခေါင်းထိုးနေတာ တွေ့တယ်။",
+        "gain_db": -1.5,
+        "synth": "voice"
+      },
+      {
+        "start": 46.70,
+        "duration": 6.30,
+        "text": "ဟာ... ဆေးကို အေးတဲ့နေရာမှာ ထားပြီး ခတ်ပါတဲ့။",
+        "gain_db": -1.5,
+        "synth": "voice"
+      },
+      {
+        "start": 53.70,
+        "duration": 5.30,
+        "text": "ဆေးဘူးကို အေးတဲ့နေရာမှာ သိမ်းခိုင်းတာ၊ ကိုယ်တိုင် ခေါင်းထိုးခိုင်းတာ မဟုတ်ဘူး။",
+        "gain_db": -1.5,
+        "synth": "voice"
+      },
+      {
+        "start": 59.70,
+        "duration": 5.30,
+        "text": "သတင်းက တစ်ရွာလုံး ပျံ့သွားတယ်။",
+        "gain_db": -1.5,
+        "synth": "voice"
+      }
+    ],
+    "sfx": [
+      {"start": 0.05, "duration": 0.75, "type": "whoosh", "gain_db": -10.0, "seed": 301},
+      {"start": 5.90, "duration": 0.60, "type": "chime", "gain_db": -13.0, "seed": 302},
+      {"start": 11.40, "duration": 0.55, "type": "sparkle", "gain_db": -14.0, "seed": 303},
+      {"start": 16.40, "duration": 0.75, "type": "whoosh", "gain_db": -10.0, "seed": 304},
+      {"start": 21.40, "duration": 0.65, "type": "chime", "gain_db": -12.0, "seed": 305},
+      {"start": 27.40, "duration": 0.55, "type": "sparkle", "gain_db": -13.0, "seed": 306},
+      {"start": 34.40, "duration": 0.70, "type": "whoosh", "gain_db": -10.0, "seed": 307},
+      {"start": 38.90, "duration": 0.85, "type": "impact", "gain_db": -11.0, "seed": 308},
+      {"start": 45.90, "duration": 0.60, "type": "chime", "gain_db": -13.0, "seed": 309},
+      {"start": 52.90, "duration": 0.65, "type": "sparkle", "gain_db": -12.0, "seed": 310},
+      {"start": 58.90, "duration": 0.80, "type": "whoosh", "gain_db": -10.0, "seed": 311}
+    ],
+    "bgm": {
+      "start": 0.0,
+      "duration": 66.0,
+      "type": "ambient",
+      "gain_db": -19.0,
+      "seed": 400
+    }
+  }
+}

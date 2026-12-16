@@ -1,0 +1,148 @@
+{
+  "version": 1,
+  "title": "ရွှေဟင်္သာ ခရီးစဉ်",
+  "width": 1080,
+  "height": 1920,
+  "fps": 30,
+  "duration": 10.0,
+  "safe_zone": {
+    "top": 160,
+    "bottom": 240,
+    "left": 96,
+    "right": 96
+  },
+  "scenes": [
+    {
+      "id": "golden_city",
+      "start": 0.0,
+      "duration": 3.4,
+      "environment": "terrain",
+      "seed": 17,
+      "palette": {
+        "sky_top": "#061826",
+        "sky_mid": "#12384a",
+        "horizon": "#d98b4a",
+        "ground": "#2a1710",
+        "mid": "#5b3a2a",
+        "accent": "#ffd27a",
+        "water": "#1b4f63"
+      },
+      "camera": {
+        "easing": "ease_in_out",
+        "keyframes": [
+          {"t": 0.0, "x": 0.50, "y": 0.52, "zoom": 1.04, "orbit": -3.0, "tilt": -3.0},
+          {"t": 1.7, "x": 0.47, "y": 0.49, "zoom": 1.16, "orbit": 1.5, "tilt": 0.0},
+          {"t": 3.4, "x": 0.53, "y": 0.51, "zoom": 1.10, "orbit": 4.0, "tilt": 3.0}
+        ]
+      }
+    },
+    {
+      "id": "river_voyage",
+      "start": 3.4,
+      "duration": 3.3,
+      "environment": "ship",
+      "seed": 29,
+      "palette": {
+        "sky_top": "#07121f",
+        "sky_mid": "#12384f",
+        "horizon": "#d18b55",
+        "ground": "#081c2a",
+        "mid": "#193f52",
+        "accent": "#ffd27a",
+        "water": "#0d3448"
+      },
+      "camera": {
+        "easing": "ease_in_out",
+        "keyframes": [
+          {"t": 0.0, "x": 0.52, "y": 0.50, "zoom": 1.14, "orbit": -4.0, "tilt": 2.0},
+          {"t": 1.65, "x": 0.48, "y": 0.47, "zoom": 1.22, "orbit": 3.0, "tilt": -2.0},
+          {"t": 3.3, "x": 0.51, "y": 0.50, "zoom": 1.12, "orbit": 6.0, "tilt": 1.0}
+        ]
+      }
+    },
+    {
+      "id": "living_map",
+      "start": 6.7,
+      "duration": 3.3,
+      "environment": "map",
+      "seed": 43,
+      "palette": {
+        "sky_top": "#2a2118",
+        "sky_mid": "#8b6a3f",
+        "horizon": "#e3bd79",
+        "ground": "#6a4b2a",
+        "mid": "#b8894f",
+        "accent": "#fff0b3",
+        "water": "#5a7d74"
+      },
+      "camera": {
+        "easing": "ease_in_out",
+        "keyframes": [
+          {"t": 0.0, "x": 0.50, "y": 0.50, "zoom": 1.22, "orbit": 2.0, "tilt": -1.0},
+          {"t": 1.65, "x": 0.50, "y": 0.50, "zoom": 1.10, "orbit": -2.0, "tilt": 1.0},
+          {"t": 3.3, "x": 0.50, "y": 0.49, "zoom": 1.04, "orbit": 0.0, "tilt": 0.0}
+        ]
+      }
+    }
+  ],
+  "subtitles": [
+    {
+      "start": 0.25,
+      "end": 3.05,
+      "text": "ရွှေဟင်္သာမြို့တော်သို့ ကြိုဆိုပါတယ်",
+      "style": "default"
+    },
+    {
+      "start": 3.55,
+      "end": 6.35,
+      "text": "ရေလမ်းခရီးက အတိတ်ကို ပြန်လည်ခေါ်ဆောင်လာသည်",
+      "style": "default"
+    },
+    {
+      "start": 6.85,
+      "end": 9.55,
+      "text": "အလင်းရောင်သည် အနာဂတ်လမ်းကို ဖွင့်ပေးသည်",
+      "style": "default"
+    }
+  ],
+  "audio": {
+    "voiceover": [
+      {
+        "start": 0.20,
+        "duration": 2.65,
+        "text": "ရွှေဟင်္သာမြို့တော်သို့ ကြိုဆိုပါတယ်",
+        "gain_db": -1.5,
+        "synth": "voice"
+      },
+      {
+        "start": 3.55,
+        "duration": 2.65,
+        "text": "ရေလမ်းခရီးက အတိတ်ကို ပြန်လည်ခေါ်ဆောင်လာသည်",
+        "gain_db": -1.5,
+        "synth": "voice"
+      },
+      {
+        "start": 6.85,
+        "duration": 2.55,
+        "text": "အလင်းရောင်သည် အနာဂတ်လမ်းကို ဖွင့်ပေးသည်",
+        "gain_db": -1.5,
+        "synth": "voice"
+      }
+    ],
+    "sfx": [
+      {"start": 0.05, "duration": 0.75, "type": "whoosh", "gain_db": -9.0, "seed": 101},
+      {"start": 1.10, "duration": 0.55, "type": "sparkle", "gain_db": -12.0, "seed": 102},
+      {"start": 3.28, "duration": 0.70, "type": "chime", "gain_db": -10.0, "seed": 103},
+      {"start": 4.50, "duration": 1.20, "type": "waves", "gain_db": -15.0, "seed": 104},
+      {"start": 6.55, "duration": 0.80, "type": "impact", "gain_db": -12.0, "seed": 105},
+      {"start": 8.20, "duration": 0.65, "type": "sparkle", "gain_db": -11.0, "seed": 106}
+    ],
+    "bgm": {
+      "start": 0.0,
+      "duration": 10.0,
+      "type": "ambient",
+      "gain_db": -19.0,
+      "seed": 200
+    }
+  }
+}
