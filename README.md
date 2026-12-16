@@ -114,6 +114,17 @@ python scripts/generate_myanmar_voice.py --storyboard storyboards/foe_tote.json 
 
 The script rewrites each voice cue's `source`, `duration`, `voice`, and `rate` fields. It fits each line inside the original cue duration and speeds it up in steps of `+4%` only when needed; the current lines all use `+0%`. Requires `ffprobe` in `PATH` and internet access for `edge-tts`.
 
+### Cloned Myanmar voice (VoxCPM2)
+
+`scripts/generate_clone_voice.py` narrates the storyboard in a cloned voice defined in `assets/voice/voices.json` (a reference recording URL plus its exact Burmese text). It needs a GPU (Kaggle/Colab T4):
+
+```bash
+pip install voxcpm soundfile
+python scripts/generate_clone_voice.py --storyboard storyboards/thread_ball_siege_render.json --voice male
+```
+
+Add `--api https://<your-server>` to use a running VoxCPM2 server (`app_api.py`) instead of loading the model locally. Lines longer than their subtitle are sped up (up to `--max-speed`, default 1.25x); `--only 2,5` redoes single lines. Keep server tokens (ngrok) in Kaggle Secrets, never in this repository. Only clone voices you have the right to use.
+
 ## Outputs
 
 - `output/*.mp4` - rendered videos
@@ -168,9 +179,48 @@ Path("storyboards/foe_tote_576.json").write_text(
 
 Then render `storyboards/foe_tote_576.json`.
 
-## AI images (GPU)
+## Animated characters
 
-The drawn style is made of simple shapes. For a detailed 3D-cartoon look closer to the reference videos, generate one picture per shot with Stable Diffusion XL on a GPU (Kaggle's free **GPU T4** works):
+Characters are 2D cut-out figures in the style of the reference video (round white heads, dot eyes, stick limbs, patterned clothes) drawn by `src/character_rig.py`. They move every frame: walking, gestures, blinking, mouths that open while talking.
+
+```json
+"characters": {"hero": {"shirt": "#e07a28", "pattern": "#7a3418", "longyi": "#3f6a4a", "hat": "topknot"}},
+"scenes": [{
+  "background_only": true,
+  "cast":  [{"id": "hero", "style": "hero", "x": 0.30, "y": 0.84, "h": 0.235, "face": "right",
+             "action": "wrap", "mouth": "smile", "expression": "neutral", "move": [0.01, 0]}],
+  "props": [{"type": "thread_ball", "x": 0.48, "y": 0.84, "r": 0.045},
+            {"type": "thread_link", "from": "hero", "x": 0.47, "y": 0.80}],
+  "shots": [{"duration": 2.4, "focus": [0.5, 0.62], "zoom": [1.0, 1.06],
+             "act": {"hero": {"action": "talk", "mouth": "talk"}}}]
+}]
+```
+
+- Positions are 0–1 in world space: `x`, `y` = where the feet touch the ground, `h` = body height. `move` is world units per second over the whole scene, so motion continues across cuts.
+- `action`: idle, talk, walk, sneak, push, pull, wrap, point, dismiss, cheer, shocked, sip, sit_sip, hold, blasted.
+- `mouth`: smile, smirk, grin, frown, flat, open, shout, o, talk (animated), shout_talk. `expression`: neutral, angry, annoyed, worried, shocked, smug, sneaky, greedy.
+- Style keys: `shirt`, `pattern`, `longyi` (or `false`), `hat` (topknot, hair, cap, helmet, cone, crown), `hat_color`, `moustache`, `width`, `hold` (spear, cup).
+- A shot's `act` changes characters for that shot only (`{"hidden": true}` hides one); `hide_props` hides named props.
+- Props: `thread_ball` (`roll`, `spin`, `thread` 0–1), `thread_link` (yellow thread from a character's hand), `coins`, `keg` (sparking fuse), `campfire`, `explosion`.
+- `background_only: true` removes the people and props painted into the drawn background, so the animated cast replaces them.
+
+## AI backgrounds (GPU)
+
+For a richer look like the reference videos, paint each location with Stable Diffusion XL on a GPU (Kaggle/Colab **T4**) and draw the animated characters on top:
+
+```bash
+pip install -r requirements-ai.txt
+python scripts/generate_ai_keyframes.py --storyboard storyboards/thread_ball_siege_render.json
+python main.py --storyboard storyboards/thread_ball_siege_render_ai.json --output output/thread_ball_siege_ai.mp4
+```
+
+- `ai_style.backgrounds` maps a name to a prompt for an empty place; scenes pick one with `"background": "<name>"`. One picture per place keeps it identical across shots.
+- Default `--mode base` (30 steps) uses `ai_style.negative` to keep people out of backgrounds; `--mode lightning` is faster but ignores it.
+
+## AI still keyframes (optional)
+
+
+A shot with a `prompt` can instead get a whole AI picture (characters included). These do not animate, so prefer AI backgrounds plus the animated cast.
 
 ```bash
 pip install -r requirements-ai.txt

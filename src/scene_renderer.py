@@ -92,6 +92,8 @@ class SceneRenderer:
         self._world_cache: dict[tuple[Any, ...], Image.Image] = {}
         self._particle_cache: dict[int, list[dict[str, float]]] = {}
         self._vignette: np.ndarray | None = None
+        self._background_only = False
+        self.character_styles = dict(storyboard.get("characters", {}) or {})
 
     def _normalize_scenes(self, raw_scenes: list[dict[str, Any]]) -> list[dict[str, Any]]:
         scenes: list[dict[str, Any]] = []
@@ -898,6 +900,8 @@ class SceneRenderer:
         moustache: bool = False,
         show_head: bool = True,
     ) -> None:
+        if self._background_only:
+            return
         ink = (26, 22, 20)
         height = person_height
         outline = max(2, int(round(height * 0.010)))
@@ -1546,6 +1550,8 @@ class SceneRenderer:
         figure_height: float,
         color: tuple[int, int, int],
     ) -> None:
+        if self._background_only:
+            return
         ink = mix_color(color, (0, 0, 0), 0.42)
         outline = max(1, int(figure_height * 0.020))
         head_radius = figure_height * 0.13
@@ -1608,6 +1614,8 @@ class SceneRenderer:
         thread: tuple[int, int, int],
         iron: tuple[int, int, int],
     ) -> None:
+        if self._background_only:
+            return
         ink = (26, 22, 20)
         outline = max(2, int(radius * 0.065))
         draw.ellipse(
@@ -1796,6 +1804,8 @@ class SceneRenderer:
         wood: tuple[int, int, int],
         metal: tuple[int, int, int],
     ) -> None:
+        if self._background_only:
+            return
         ink = (26, 22, 20)
         outline = max(2, int(keg_width * 0.055))
         draw.rounded_rectangle(
@@ -1866,6 +1876,8 @@ class SceneRenderer:
         cup: tuple[int, int, int],
         steam: tuple[int, int, int],
     ) -> None:
+        if self._background_only:
+            return
         ink = (26, 22, 20)
         outline = max(2, int(cup_width * 0.10))
         draw.rounded_rectangle(
@@ -3540,9 +3552,22 @@ class SceneRenderer:
             str(scene.get("environment", "terrain")),
             str(scene.get("variant", "")),
             self.world_size,
+            bool(scene.get("background_only")),
         )
         if key in self._world_cache:
             return self._world_cache[key]
+        plate = self._shot_image_path({"image": scene.get("background_image")})
+        if plate is not None:
+            world = self._cover(Image.open(plate).convert("RGB"), self.world_size)
+            self._world_cache[key] = world
+            return world
+        self._background_only = bool(scene.get("background_only"))
+        try:
+            return self._build_scene_world(scene, key)
+        finally:
+            self._background_only = False
+
+    def _build_scene_world(self, scene: dict[str, Any], key: tuple[Any, ...]) -> Image.Image:
         environment = str(scene.get("environment", "terrain")).lower()
         if environment == "ship":
             world = self._draw_ship(scene)
@@ -3593,7 +3618,7 @@ class SceneRenderer:
             (width, height),
             Image.Transform.AFFINE,
             (a, b, c, d, e, f),
-            resample=Image.Resampling.BICUBIC,
+            resample=Image.Resampling.BILINEAR,
             fillcolor=fill_color,
         )
 
@@ -3742,6 +3767,18 @@ class SceneRenderer:
             path = config.PROJECT_ROOT / path
         return path if path.is_file() else None
 
+    @staticmethod
+    def _cover(image: Image.Image, size: tuple[int, int]) -> Image.Image:
+        target_w, target_h = size
+        ratio = max(target_w / image.width, target_h / image.height)
+        resized = image.resize(
+            (max(target_w, round(image.width * ratio)), max(target_h, round(image.height * ratio))),
+            Image.Resampling.LANCZOS,
+        )
+        left = (resized.width - target_w) // 2
+        top = (resized.height - target_h) // 2
+        return resized.crop((left, top, left + target_w, top + target_h))
+
     def _image_world(self, path: Path) -> Image.Image:
         """Load a generated keyframe, cover-cropped to the camera's world size."""
         key = ("image", str(path), self.width, self.height)
@@ -3774,7 +3811,54 @@ class SceneRenderer:
             world = self._scene_world(scene)
         camera = self._camera_state(scene, local_time)
         frame = self._apply_camera(world, camera, scene)
-        return self._draw_atmosphere(frame, scene, local_time, timestamp, ai=image_path is not None)
+        if image_path is None and (scene.get("cast") or scene.get("props")):
+            frame = self._draw_cast(frame, world.size, camera, scene, local_time, timestamp)
+        uses_plate = image_path is not None or bool(scene.get("background_image") and world is not None
+                                                     and self._shot_image_path({"image": scene.get("background_image")}))
+        return self._draw_atmosphere(frame, scene, local_time, timestamp, ai=uses_plate)
+
+    def _draw_cast(
+        self,
+        frame: Image.Image,
+        world_size: tuple[int, int],
+        camera: CameraState,
+        scene: dict[str, Any],
+        local_time: float,
+        timestamp: float,
+    ) -> Image.Image:
+        """Draw the scene's animated characters and props for the current shot."""
+        from src.character_rig import render_cast
+
+        shot: dict[str, Any] = {}
+        shot_time = local_time
+        if scene.get("shots"):
+            shot, shot_time, _, _ = self._shot_at(scene, local_time)
+        if shot.get("cast") is not None:
+            cast = [dict(member) for member in shot["cast"]]
+        else:
+            acts = shot.get("act", {}) or {}
+            cast = []
+            for member in scene.get("cast", []) or []:
+                merged = dict(member)
+                merged.update(acts.get(str(member.get("id")), {}) or {})
+                cast.append(merged)
+        props = list(scene.get("props", []) or []) + list(shot.get("props", []) or [])
+        hidden_props = set(shot.get("hide_props", []) or [])
+        props = [prop for prop in props if prop.get("name") not in hidden_props]
+        world_w, world_h = world_size
+        zoom = max(0.8, camera.zoom)
+        width, height = self.width, self.height
+
+        def to_screen(nx: float, ny: float) -> tuple[float, float]:
+            return (
+                (nx - camera.x) * world_w * zoom + width / 2.0,
+                (ny - camera.y) * world_h * zoom + height / 2.0,
+            )
+
+        unit = world_h * zoom
+        return render_cast(
+            frame, self.character_styles, cast, props, to_screen, unit, timestamp, shot_time, local_time
+        )
 
     def iter_frames(self, duration: float | None = None) -> Iterator[tuple[float, Image.Image]]:
         """Yield ``(timestamp, frame)`` pairs for the requested duration."""

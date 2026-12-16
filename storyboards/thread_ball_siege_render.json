@@ -13,14 +13,14 @@
   },
   "subtitle_mode": "phrase",
   "ai_style": {
-    "style": "3D cartoon animation still, cute chibi characters with big round heads, stylized Pixar-like render, cinematic lighting, vibrant colors, detailed environment, ancient Burmese kingdom",
-    "negative": "text, letters, subtitles, watermark, logo, photo, realistic, ugly, deformed, extra limbs, blurry, lowres",
-    "characters": {
-      "hero": "a clever young Burmese man with a big round head, short black hair and an orange shirt",
-      "commander": "a stern chubby Burmese army commander with a big mustache in red and gold armor",
-      "guards": "enemy soldiers in dark iron armor with spears",
-      "chubby": "a chubby enemy soldier in dark iron armor",
-      "brute": "a huge muscular enemy soldier in dark iron armor"
+    "style": "3D rendered cartoon background, Unreal Engine style, cinematic lighting, highly detailed, ancient Burmese kingdom, empty scene, no people",
+    "negative": "people, person, man, woman, character, soldier, crowd, face, text, letters, watermark, logo",
+    "backgrounds": {
+      "city_gate": "a massive ancient walled city gate at dawn seen from outside, dirt road in front, enemy tents far away, warm sunrise sky",
+      "tent": "inside a royal army command tent, wooden table with maps and lanterns, red carpet, warm lantern light",
+      "camp": "an enemy army camp at night, tents and wooden barrels, a campfire, full moon and clouds, open dirt ground in the foreground",
+      "camp_ruin": "a burning enemy army camp at night after a huge explosion, smoke, scattered broken tents, embers, dirt ground",
+      "hill": "a grassy hilltop at night overlooking a distant burning army camp in a valley, full moon, starry sky"
     },
     "seed": 2024
   },
@@ -73,7 +73,7 @@
             1.06
           ],
           "screen_y": 0.4,
-          "prompt": "wide shot of a huge ancient walled city gate at dawn, an enemy army camped outside, {hero} sitting in front wrapping yellow thread around a giant black iron ball"
+          "act": {}
         },
         {
           "duration": 1.8,
@@ -87,7 +87,15 @@
           ],
           "screen_y": 0.45,
           "punch": true,
-          "prompt": "{guards} marching toward a city gate with siege ladders, menacing, dawn sky"
+          "act": {
+            "g0": {
+              "action": "point",
+              "mouth": "talk"
+            },
+            "g1": {
+              "mouth": "talk"
+            }
+          }
         },
         {
           "duration": 2.0,
@@ -104,11 +112,16 @@
             0.02,
             0.0
           ],
-          "prompt": "medium shot of {hero} calmly wrapping bright yellow thread around a giant black iron ball, focused face"
+          "act": {
+            "hero": {
+              "mouth": "smile",
+              "expression": "smug"
+            }
+          }
         },
         {
           "focus": [
-            0.5,
+            0.46,
             0.74
           ],
           "zoom": [
@@ -116,7 +129,99 @@
             1.4
           ],
           "screen_y": 0.45,
-          "prompt": "close-up of a giant black iron ball half wrapped in bright yellow thread on the ground"
+          "act": {}
+        }
+      ],
+      "background_only": true,
+      "background": "city_gate",
+      "cast": [
+        {
+          "id": "hero",
+          "style": "hero",
+          "x": 0.3,
+          "y": 0.84,
+          "h": 0.235,
+          "face": "right",
+          "action": "wrap",
+          "mouth": "smile",
+          "expression": "neutral"
+        },
+        {
+          "id": "g0",
+          "style": "guard",
+          "x": 0.6,
+          "y": 0.7,
+          "h": 0.1,
+          "face": "left",
+          "action": "walk",
+          "expression": "angry",
+          "mouth": "frown",
+          "move": [
+            -0.004,
+            0
+          ]
+        },
+        {
+          "id": "g1",
+          "style": "guard",
+          "x": 0.6599999999999999,
+          "y": 0.7,
+          "h": 0.1,
+          "face": "left",
+          "action": "walk",
+          "expression": "angry",
+          "mouth": "frown",
+          "move": [
+            -0.004,
+            0
+          ]
+        },
+        {
+          "id": "g2",
+          "style": "guard",
+          "x": 0.72,
+          "y": 0.7,
+          "h": 0.1,
+          "face": "left",
+          "action": "walk",
+          "expression": "angry",
+          "mouth": "frown",
+          "move": [
+            -0.004,
+            0
+          ]
+        },
+        {
+          "id": "g3",
+          "style": "guard",
+          "x": 0.78,
+          "y": 0.7,
+          "h": 0.1,
+          "face": "left",
+          "action": "walk",
+          "expression": "angry",
+          "mouth": "frown",
+          "move": [
+            -0.004,
+            0
+          ]
+        }
+      ],
+      "props": [
+        {
+          "name": "ball",
+          "type": "thread_ball",
+          "x": 0.48,
+          "y": 0.84,
+          "r": 0.045,
+          "thread": 0.6,
+          "spin": 0.15
+        },
+        {
+          "type": "thread_link",
+          "from": "hero",
+          "x": 0.47,
+          "y": 0.8
         }
       ]
     },
@@ -167,7 +272,7 @@
             1.0,
             1.05
           ],
-          "prompt": "inside a royal army command tent with lanterns and maps, {commander} at a table, {hero} holding a big ball of yellow thread"
+          "act": {}
         },
         {
           "duration": 2.0,
@@ -181,7 +286,11 @@
           ],
           "screen_y": 0.4,
           "punch": true,
-          "prompt": "close-up of {commander} frowning skeptically with arms crossed, lantern light"
+          "act": {
+            "hero": {
+              "action": "idle"
+            }
+          }
         },
         {
           "duration": 2.0,
@@ -194,7 +303,17 @@
             1.8
           ],
           "screen_y": 0.4,
-          "prompt": "{hero} holding a big ball of yellow thread with an unbothered smile, inside a command tent"
+          "act": {
+            "hero": {
+              "action": "hold",
+              "mouth": "smile",
+              "expression": "smug"
+            },
+            "commander": {
+              "action": "idle",
+              "mouth": "frown"
+            }
+          }
         },
         {
           "focus": [
@@ -208,7 +327,53 @@
           "screen_y": 0.4,
           "punch": true,
           "shake": 0.012,
-          "prompt": "{commander} angrily pointing at the tent exit and shouting, comedic"
+          "act": {
+            "commander": {
+              "action": "dismiss",
+              "mouth": "shout",
+              "expression": "angry"
+            },
+            "hero": {
+              "action": "idle",
+              "mouth": "o",
+              "expression": "worried"
+            }
+          }
+        }
+      ],
+      "background_only": true,
+      "background": "tent",
+      "cast": [
+        {
+          "id": "hero",
+          "style": "hero",
+          "x": 0.28,
+          "y": 0.77,
+          "h": 0.22,
+          "face": "right",
+          "action": "hold",
+          "mouth": "smile"
+        },
+        {
+          "id": "commander",
+          "style": "commander",
+          "x": 0.7,
+          "y": 0.78,
+          "h": 0.255,
+          "face": "left",
+          "action": "talk",
+          "mouth": "talk",
+          "expression": "annoyed"
+        }
+      ],
+      "props": [
+        {
+          "type": "thread_ball",
+          "x": 0.36,
+          "y": 0.7,
+          "r": 0.03,
+          "thread": 1.0,
+          "z": 0.2
         }
       ]
     },
@@ -260,7 +425,7 @@
             1.0,
             1.08
           ],
-          "prompt": "enemy army camp at night with tents and a big campfire, full moon, {hero} sneaking at the edge in the shadows"
+          "act": {}
         },
         {
           "duration": 2.2,
@@ -277,13 +442,13 @@
             0.03,
             0.0
           ],
-          "prompt": "{hero} grinning sneakily, crouching behind a tent at night, campfire glow"
+          "act": {}
         },
         {
           "duration": 2.2,
           "focus": [
-            0.44,
-            0.69
+            0.34,
+            0.72
           ],
           "zoom": [
             1.9,
@@ -291,10 +456,10 @@
           ],
           "screen_y": 0.45,
           "drift": [
-            0.04,
+            0.05,
             0.0
           ],
-          "prompt": "a giant ball of yellow thread rolling across the dirt toward a campfire at night"
+          "act": {}
         },
         {
           "focus": [
@@ -307,7 +472,73 @@
           ],
           "screen_y": 0.42,
           "punch": true,
-          "prompt": "two {guards} staring suspiciously at a giant yellow thread ball beside a campfire at night"
+          "act": {
+            "g1": {
+              "action": "point",
+              "mouth": "talk"
+            },
+            "g2": {
+              "action": "shocked",
+              "mouth": "o",
+              "expression": "shocked",
+              "delay": 0.3
+            }
+          }
+        }
+      ],
+      "background_only": true,
+      "background": "camp",
+      "cast": [
+        {
+          "id": "hero",
+          "style": "hero",
+          "x": 0.12,
+          "y": 0.8,
+          "h": 0.205,
+          "face": "right",
+          "action": "sneak",
+          "mouth": "smirk",
+          "expression": "sneaky",
+          "move": [
+            0.012,
+            0
+          ]
+        },
+        {
+          "id": "g1",
+          "style": "guard",
+          "x": 0.64,
+          "y": 0.75,
+          "h": 0.16,
+          "face": "left",
+          "action": "idle",
+          "mouth": "o",
+          "expression": "worried"
+        },
+        {
+          "id": "g2",
+          "style": "guard",
+          "x": 0.74,
+          "y": 0.75,
+          "h": 0.155,
+          "face": "left",
+          "action": "idle",
+          "mouth": "flat",
+          "expression": "worried"
+        }
+      ],
+      "props": [
+        {
+          "type": "thread_ball",
+          "x": 0.2,
+          "y": 0.8,
+          "r": 0.04,
+          "thread": 1.0,
+          "roll": true,
+          "move": [
+            0.024,
+            0
+          ]
         }
       ]
     },
@@ -359,12 +590,12 @@
             1.0,
             1.08
           ],
-          "prompt": "{guards} crowding excitedly around a giant yellow thread ball near a campfire at night"
+          "act": {}
         },
         {
           "duration": 2.4,
           "focus": [
-            0.6,
+            0.62,
             0.64
           ],
           "zoom": [
@@ -373,13 +604,13 @@
           ],
           "screen_y": 0.4,
           "punch": true,
-          "prompt": "{chubby} pulling the loose end of yellow thread with a greedy excited face, campfire at night"
+          "act": {}
         },
         {
           "duration": 2.6,
           "focus": [
             0.45,
-            0.7
+            0.72
           ],
           "zoom": [
             1.8,
@@ -388,7 +619,7 @@
           "screen_y": 0.45,
           "shake": 0.006,
           "shake_decay": 0.3,
-          "prompt": "close-up of piles of gold coins on the ground beside a giant yellow thread ball, campfire light"
+          "act": {}
         },
         {
           "focus": [
@@ -404,7 +635,72 @@
             0.06,
             0.0
           ],
-          "prompt": "big burly {guards} cheering and betting gold coins at a night camp"
+          "act": {
+            "b1": {
+              "action": "talk",
+              "mouth": "shout_talk"
+            }
+          }
+        }
+      ],
+      "background_only": true,
+      "background": "camp",
+      "cast": [
+        {
+          "id": "chubby",
+          "style": "chubby",
+          "x": 0.6,
+          "y": 0.8,
+          "h": 0.215,
+          "face": "right",
+          "action": "pull",
+          "mouth": "grin",
+          "expression": "greedy"
+        },
+        {
+          "id": "b1",
+          "style": "brute",
+          "x": 0.3,
+          "y": 0.76,
+          "h": 0.225,
+          "face": "right",
+          "action": "cheer",
+          "mouth": "talk",
+          "expression": "greedy"
+        },
+        {
+          "id": "b2",
+          "style": "guard",
+          "x": 0.82,
+          "y": 0.76,
+          "h": 0.2,
+          "face": "left",
+          "action": "cheer",
+          "mouth": "grin",
+          "expression": "greedy"
+        }
+      ],
+      "props": [
+        {
+          "type": "thread_ball",
+          "x": 0.42,
+          "y": 0.78,
+          "r": 0.045,
+          "thread": 0.45,
+          "spin": 0.4
+        },
+        {
+          "type": "coins",
+          "x": 0.47,
+          "y": 0.8,
+          "count": 18,
+          "spread": 0.07
+        },
+        {
+          "type": "thread_link",
+          "from": "chubby",
+          "x": 0.43,
+          "y": 0.745
         }
       ]
     },
@@ -449,8 +745,8 @@
         {
           "duration": 2.2,
           "focus": [
-            0.64,
-            0.61
+            0.66,
+            0.62
           ],
           "zoom": [
             1.6,
@@ -459,7 +755,7 @@
           "screen_y": 0.4,
           "shake": 0.008,
           "shake_decay": 0.4,
-          "prompt": "{brute} pulling a long yellow thread with all his strength, straining, night camp"
+          "act": {}
         },
         {
           "duration": 2.4,
@@ -471,13 +767,13 @@
             1.05,
             1.15
           ],
-          "prompt": "piles of unraveled yellow thread around surprised soldiers at night, a dark barrel appearing in the center"
+          "act": {}
         },
         {
           "duration": 2.4,
           "focus": [
-            0.47,
-            0.62
+            0.52,
+            0.64
           ],
           "zoom": [
             1.7,
@@ -486,12 +782,24 @@
           "screen_y": 0.4,
           "punch": true,
           "easing": "ease_in",
-          "prompt": "a gunpowder barrel with a lit fuse revealed inside the unraveled thread ball, sparks, shocked soldiers"
+          "act": {
+            "brute": {
+              "action": "shocked",
+              "mouth": "shout",
+              "expression": "shocked"
+            },
+            "g3": {
+              "action": "shocked",
+              "mouth": "o",
+              "expression": "shocked",
+              "delay": 0.2
+            }
+          }
         },
         {
           "focus": [
-            0.47,
-            0.55
+            0.5,
+            0.62
           ],
           "zoom": [
             2.4,
@@ -500,7 +808,54 @@
           "screen_y": 0.42,
           "shake": 0.01,
           "shake_decay": 0.2,
-          "prompt": "close-up of a burning fuse with bright sparks on a gunpowder barrel, dark night"
+          "act": {
+            "brute": {
+              "action": "shocked",
+              "mouth": "shout",
+              "expression": "shocked"
+            }
+          }
+        }
+      ],
+      "background_only": true,
+      "background": "camp",
+      "cast": [
+        {
+          "id": "brute",
+          "style": "brute",
+          "x": 0.68,
+          "y": 0.8,
+          "h": 0.245,
+          "face": "right",
+          "action": "pull",
+          "mouth": "grin",
+          "expression": "angry"
+        },
+        {
+          "id": "g3",
+          "style": "guard",
+          "x": 0.88,
+          "y": 0.76,
+          "h": 0.2,
+          "face": "left",
+          "action": "idle",
+          "mouth": "o",
+          "expression": "worried"
+        }
+      ],
+      "props": [
+        {
+          "type": "keg",
+          "x": 0.47,
+          "y": 0.78,
+          "w": 0.07,
+          "h": 0.1
+        },
+        {
+          "type": "thread_link",
+          "from": "brute",
+          "x": 0.47,
+          "y": 0.69
         }
       ]
     },
@@ -562,8 +917,7 @@
           "screen_y": 0.45,
           "punch": true,
           "shake": 0.03,
-          "shake_decay": 1.2,
-          "prompt": "giant cartoon explosion fireball in an enemy army camp at night, tents flying"
+          "shake_decay": 1.2
         },
         {
           "duration": 2.6,
@@ -578,7 +932,9 @@
           "screen_y": 0.42,
           "shake": 0.012,
           "shake_decay": 0.8,
-          "prompt": "{guards} blasted into the air by an explosion with comical shocked faces, smoke and debris"
+          "hide_props": [
+            "boom"
+          ]
         },
         {
           "focus": [
@@ -590,7 +946,70 @@
             1.08
           ],
           "screen_y": 0.45,
-          "prompt": "smoking ruins of an enemy camp after an explosion at night, scattered tents"
+          "act": {
+            "x0": {
+              "hidden": true
+            },
+            "x1": {
+              "hidden": true
+            },
+            "x2": {
+              "hidden": true
+            }
+          },
+          "hide_props": [
+            "boom"
+          ]
+        }
+      ],
+      "background_only": true,
+      "background": "camp_ruin",
+      "cast": [
+        {
+          "id": "x0",
+          "style": "guard",
+          "x": 0.34,
+          "y": 0.8,
+          "h": 0.16,
+          "face": "left",
+          "action": "blasted",
+          "mouth": "shout",
+          "expression": "shocked",
+          "delay": 0.0
+        },
+        {
+          "id": "x1",
+          "style": "chubby",
+          "x": 0.48000000000000004,
+          "y": 0.8,
+          "h": 0.16,
+          "face": "right",
+          "action": "blasted",
+          "mouth": "shout",
+          "expression": "shocked",
+          "delay": 0.15
+        },
+        {
+          "id": "x2",
+          "style": "brute",
+          "x": 0.6200000000000001,
+          "y": 0.8,
+          "h": 0.16,
+          "face": "left",
+          "action": "blasted",
+          "mouth": "shout",
+          "expression": "shocked",
+          "delay": 0.3
+        }
+      ],
+      "props": [
+        {
+          "name": "boom",
+          "type": "explosion",
+          "x": 0.5,
+          "y": 0.8,
+          "size": 0.2,
+          "layer": "back"
         }
       ]
     },
@@ -640,8 +1059,7 @@
           "zoom": [
             1.0,
             1.06
-          ],
-          "prompt": "{hero} sitting on a high hill at night overlooking a burning enemy camp far away, full moon"
+          ]
         },
         {
           "duration": 2.6,
@@ -653,8 +1071,7 @@
             1.6,
             1.75
           ],
-          "screen_y": 0.4,
-          "prompt": "{hero} sipping hot coffee from a cup with a relaxed smug smile, on a hill at night"
+          "screen_y": 0.4
         },
         {
           "focus": [
@@ -667,7 +1084,26 @@
           ],
           "screen_y": 0.38,
           "punch": true,
-          "prompt": "close-up of {hero} smiling smugly holding a steaming coffee cup, warm glow"
+          "act": {
+            "hero": {
+              "mouth": "talk"
+            }
+          }
+        }
+      ],
+      "background_only": true,
+      "background": "hill",
+      "cast": [
+        {
+          "id": "hero",
+          "style": "hero",
+          "x": 0.5,
+          "y": 0.84,
+          "h": 0.235,
+          "face": "right",
+          "action": "sit_sip",
+          "mouth": "smirk",
+          "expression": "smug"
         }
       ]
     }
@@ -902,6 +1338,47 @@
       "type": "ambient",
       "gain_db": -20.0,
       "seed": 700
+    }
+  },
+  "characters": {
+    "hero": {
+      "shirt": "#e07a28",
+      "pattern": "#7a3418",
+      "longyi": "#3f6a4a",
+      "hat": "topknot"
+    },
+    "commander": {
+      "shirt": "#b8262a",
+      "pattern": "#e8b83c",
+      "longyi": "#5a2020",
+      "hat": "crown",
+      "moustache": true,
+      "width": 1.25
+    },
+    "guard": {
+      "shirt": "#4a4e58",
+      "pattern": "#2a2c32",
+      "longyi": "#33363e",
+      "hat": "helmet",
+      "hat_color": "#3a3e48",
+      "hold": "spear"
+    },
+    "chubby": {
+      "shirt": "#5a4e46",
+      "pattern": "#2e2622",
+      "longyi": "#3a332e",
+      "hat": "helmet",
+      "hat_color": "#4a3f38",
+      "width": 1.45
+    },
+    "brute": {
+      "shirt": "#3c3f47",
+      "pattern": "#8a2a22",
+      "longyi": "#25272c",
+      "hat": "helmet",
+      "hat_color": "#2a2c32",
+      "width": 1.35,
+      "moustache": true
     }
   }
 }

@@ -1,8 +1,16 @@
-"""Generate one AI cartoon keyframe per storyboard shot (run on a GPU, e.g. Kaggle).
+"""Generate AI pictures for a storyboard (run on a GPU, e.g. Kaggle/Colab T4).
 
-Every shot with a ``prompt`` gets a picture from Stable Diffusion XL. The
-script writes a copy of the storyboard (``<name>_ai.json`` by default) whose
-shots point at the images, so the original storyboard is left unchanged.
+Two kinds of picture, both from Stable Diffusion XL:
+
+* Backgrounds (recommended): ``ai_style.backgrounds`` maps a name to a prompt
+  for an empty location; every scene with ``"background": "<name>"`` uses
+  that picture behind its animated 2D characters (``cast``). One picture per
+  location keeps the place identical across shots.
+* Full keyframes: a shot with a ``prompt`` gets its own still picture
+  (no animated characters).
+
+The script writes a copy of the storyboard (``<name>_ai.json`` by default)
+pointing at the pictures, so the original storyboard is left unchanged.
 
 Storyboard keys used:
 
@@ -123,8 +131,9 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--storyboard", required=True)
     parser.add_argument("--output-storyboard", default=None, help="Default: <storyboard>_ai.json")
     parser.add_argument("--out-dir", default=None, help="Default: assets/ai/<storyboard name>")
-    parser.add_argument("--mode", choices=("lightning", "base"), default="lightning",
-                        help="lightning: 8 steps, ~5-10 s per image on a T4. base: 30 steps, better detail, ~40 s per image.")
+    parser.add_argument("--mode", choices=("lightning", "base"), default="base",
+                        help="base: 30 steps with the negative prompt (keeps people out of backgrounds), ~40 s per image on a T4. "
+                             "lightning: 8 steps, ~6 s per image, ignores the negative prompt.")
     parser.add_argument("--steps", type=int, default=None)
     parser.add_argument("--width", type=int, default=768)
     parser.add_argument("--height", type=int, default=1344)
@@ -150,6 +159,17 @@ def main(argv: list[str] | None = None) -> int:
     only = {name.strip() for name in args.only.split(",")} if args.only else None
 
     jobs: list[tuple[str, dict[str, Any], str, int, Path]] = []
+    style = str(ai_style.get("style", "")).strip()
+    backgrounds = ai_style.get("backgrounds", {}) or {}
+    used = {str(scene.get("background")) for scene in data.get("scenes", []) if scene.get("background")}
+    background_paths: dict[str, Path] = {}
+    for index, (name, prompt) in enumerate(backgrounds.items(), start=1):
+        if name not in used:
+            continue
+        path = out_dir / f"bg_{name}.png"
+        background_paths[name] = path
+        full = f"{prompt}, {style}" if style else str(prompt)
+        jobs.append((f"bg_{name}", {}, full, base_seed + index * 7, path))
     for scene_index, scene in enumerate(data.get("scenes", []), start=1):
         for shot_index, shot in enumerate(scene.get("shots", []) or [], start=1):
             if not shot.get("prompt"):
@@ -159,7 +179,7 @@ def main(argv: list[str] | None = None) -> int:
             path = out_dir / f"{name}.png"
             jobs.append((name, shot, build_prompt(shot, ai_style), seed, path))
     if not jobs:
-        print("No shots with a 'prompt' found.", file=sys.stderr)
+        print("Nothing to generate: no ai_style.backgrounds used by scenes and no shot prompts.", file=sys.stderr)
         return 1
 
     pipe = None
@@ -179,7 +199,13 @@ def main(argv: list[str] | None = None) -> int:
             print(f"[{count}/{len(jobs)}] {name} {time.time() - t0:5.1f}s  {prompt[:90]}")
         else:
             print(f"[{count}/{len(jobs)}] {name} exists, skipped")
-        shot["image"] = path.relative_to(ROOT).as_posix() if path.is_relative_to(ROOT) else str(path)
+        if not name.startswith("bg_"):
+            shot["image"] = path.relative_to(ROOT).as_posix() if path.is_relative_to(ROOT) else str(path)
+
+    for scene in data.get("scenes", []):
+        path = background_paths.get(str(scene.get("background")))
+        if path is not None and path.is_file():
+            scene["background_image"] = path.relative_to(ROOT).as_posix() if path.is_relative_to(ROOT) else str(path)
 
     output_storyboard.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     print(f"Done in {time.time() - started:.0f}s. Images: {out_dir}")
