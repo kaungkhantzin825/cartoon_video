@@ -1,0 +1,95 @@
+{
+  "title": "မိုးရေထဲက ကျောင်းအပြန်လမ်း",
+  "format": {"width": 1080, "height": 1920, "fps": 30, "target_duration_sec": 60.0, "language": "my"},
+  "audio_mix": {"target_lufs": -14.0, "true_peak_dbtp": -2.0, "bgm_cue": "nostalgic_warm_piano_acoustic_soft", "bgm_ducking": true},
+  "scenes": [
+    {
+      "scene_id": "scene_01", "start_sec": 0.0, "end_sec": 9.0,
+      "visual_style": "warm_nostalgic_2d_illustrated",
+      "background": "school_gate_rainy_afternoon_clouds",
+      "camera": {"type": "zoom_in", "start_scale": 1.0, "end_scale": 1.12, "pan_x": 0.0, "pan_y": -0.03, "easing": "ease_in_out"},
+      "characters": [
+        {"id": "child_narrator", "position": "center_left", "action": "shouldering_school_bag_looking_at_dark_rain_clouds", "expression": "excited_carefree"},
+        {"id": "child_friends", "position": "right", "action": "rushing_out_of_school_gate", "expression": "cheerful"}
+      ],
+      "subtitle": {"start_sec": 0.4, "end_sec": 8.5, "text": "ငယ်ငယ်တုန်းက မိုးရာသီ ကျောင်းဆင်းချိန်ဟာ အပျော်ဆုံး အချိန်တစ်ခုပါပဲ", "impact_word": "အပျော်ဆုံး"},
+      "sfx": [
+        {"time_sec": 0.6, "cue": "school_bell_distant_ring", "gain_db": -9.0},
+        {"time_sec": 3.5, "cue": "distant_thunder_soft_rumble", "gain_db": -11.0}
+      ]
+    },
+    {
+      "scene_id": "scene_02", "start_sec": 9.0, "end_sec": 19.0,
+      "visual_style": "warm_nostalgic_2d_illustrated",
+      "background": "village_lane_rain_puddles",
+      "camera": {"type": "pan_track_follow", "start_scale": 1.05, "end_scale": 1.18, "pan_x": 0.1, "pan_y": 0.02, "easing": "ease_in_out"},
+      "characters": [
+        {"id": "child_narrator", "position": "center", "action": "running_and_jumping_over_rain_puddles", "expression": "laughing_carefree"},
+        {"id": "child_friends", "position": "behind_and_beside", "action": "running_in_rain_with_mud_splashes", "expression": "playful"}
+      ],
+      "subtitle": {"start_sec": 9.4, "end_sec": 18.5, "text": "ထီးဆောင်းမယ့်အစား မိုးစက်တွေနဲ့အပြိုင် ပြေးရင်း ရေအိုင်လေးတွေကို ခုန်ကျော်ခဲ့ကြတယ်", "impact_word": "အပြိုင် ပြေးရင်း"},
+      "sfx": [
+        {"time_sec": 9.8, "cue": "light_rain_patters_loop", "gain_db": -7.0},
+        {"time_sec": 12.2, "cue": "puddle_splash_footsteps", "gain_db": -5.0}
+      ]
+    },
+    {
+      "scene_id": "scene_03", "start_sec": 19.0, "end_sec": 29.0,
+      "visual_style": "warm_nostalgic_2d_illustrated",
+      "background": "rainy_road_friends_teasing",
+      "camera": {"type": "gentle_pan", "start_scale": 1.1, "end_scale": 1.0, "pan_x": -0.08, "pan_y": 0.0, "easing": "ease_in_out"},
+      "characters": [
+        {"id": "child_narrator", "position": "left", "action": "checking_wet_school_bag_and_smiling", "expression": "amused"},
+        {"id": "child_friends", "position": "right", "action": "shouting_and_laughing_in_rain", "expression": "joyful"}
+      ],
+      "subtitle": {"start_sec": 19.4, "end_sec": 28.5, "text": "လွယ်အိတ်စိုတာရော ရွှံ့ပေတာရော ဂရုမစိုက်ဘဲ အော်ဟစ်ရယ်မောရင်း ပြေးခဲ့ကြတာပါ", "impact_word": "ရယ်မောရင်း"},
+      "sfx": [
+        {"time_sec": 20.5, "cue": "kids_laughter_distant_warm", "gain_db": -6.0}
+      ]
+    },
+    {
+      "scene_id": "scene_04", "start_sec": 29.0, "end_sec": 39.0,
+      "visual_style": "warm_nostalgic_2d_illustrated",
+      "background": "corner_snack_stall_rainy_evening",
+      "camera": {"type": "zoom_in", "start_scale": 1.0, "end_scale": 1.15, "pan_x": 0.02, "pan_y": -0.02, "easing": "ease_in_out"},
+      "characters": [
+        {"id": "child_narrator", "position": "center_left", "action": "counting_coins_and_sharing_snack_bag", "expression": "happy_generous"},
+        {"id": "child_friends", "position": "center_right", "action": "sharing_snack_together_under_eave", "expression": "delighted"}
+      ],
+      "subtitle": {"start_sec": 29.4, "end_sec": 38.5, "text": "လမ်းထောင့်မုန့်ဆိုင်ရှေ့မှာ ငွေကြွေလေးတွေရေပြီး မုန့်ထုပ်လေးကို ခွဲစားရတာ အရသာအရှိဆုံးပဲ", "impact_word": "ခွဲစားရတာ"},
+      "sfx": [
+        {"time_sec": 30.2, "cue": "coins_clinking_soft", "gain_db": -7.0},
+        {"time_sec": 33.5, "cue": "snack_bag_crinkle_soft", "gain_db": -8.0}
+      ]
+    },
+    {
+      "scene_id": "scene_05", "start_sec": 39.0, "end_sec": 50.0,
+      "visual_style": "warm_nostalgic_2d_illustrated",
+      "background": "home_veranda_and_warm_kitchen",
+      "camera": {"type": "slow_zoom_in", "start_scale": 1.0, "end_scale": 1.14, "pan_x": 0.0, "pan_y": -0.02, "easing": "ease_in_out"},
+      "characters": [
+        {"id": "child_narrator", "position": "left", "action": "standing_soaked_with_sheepish_grin", "expression": "innocent_sheepish"},
+        {"id": "mother_figure", "position": "right", "action": "pretending_to_scold_with_gentle_smile", "expression": "warm_loving"}
+      ],
+      "subtitle": {"start_sec": 39.4, "end_sec": 49.5, "text": "အိမ်ပြန်ရောက်တော့ စိုရွှဲနေပေမဲ့ အမေ့အပြုံးနဲ့ ဟင်းနံ့သင်းသင်းလေးကြောင့် အမောပြေခဲ့တယ်", "impact_word": "အမောပြေခဲ့တယ်"},
+      "sfx": [
+        {"time_sec": 40.0, "cue": "wooden_door_creak_gentle", "gain_db": -8.0},
+        {"time_sec": 45.0, "cue": "warm_ambient_chime_soft", "gain_db": -9.0}
+      ]
+    },
+    {
+      "scene_id": "scene_06", "start_sec": 50.0, "end_sec": 60.0,
+      "visual_style": "warm_nostalgic_2d_illustrated",
+      "background": "sunset_rain_cleared_lane_memory",
+      "camera": {"type": "slow_pull_back", "start_scale": 1.15, "end_scale": 1.0, "pan_x": 0.0, "pan_y": 0.02, "easing": "ease_in_out"},
+      "characters": [
+        {"id": "child_narrator", "position": "center", "action": "looking_back_down_quiet_lane_at_dusk", "expression": "nostalgic_peaceful"}
+      ],
+      "subtitle": {"start_sec": 50.4, "end_sec": 59.5, "text": "ဘာမှ မခမ်းနားခဲ့ပေမဲ့ အဲဒီရိုးရှင်းတဲ့ ငယ်ဘဝလေးတွေကို ကြီးလာမှ အလွမ်းရဆုံးပါပဲ", "impact_word": "အလွမ်းရဆုံးပါပဲ"},
+      "sfx": [
+        {"time_sec": 51.0, "cue": "evening_breeze_leaves_soft", "gain_db": -9.0},
+        {"time_sec": 57.5, "cue": "piano_final_warm_chord", "gain_db": -6.0}
+      ]
+    }
+  ]
+}

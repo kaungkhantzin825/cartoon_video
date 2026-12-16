@@ -231,7 +231,84 @@ def pose_blasted(t: float, seed: float) -> Pose:
     )
 
 
+def pose_run(t: float, seed: float) -> Pose:
+    pose = pose_walk(t, seed, hz=2.6, amp=42.0)
+    pose.lean = 14.0
+    pose.bob = 0.035 * abs(_wave(t, 2.6, seed))
+    s = _wave(t, 2.6, seed)
+    pose.far_arm = (-50 * s + 10, -50 * s + 70)
+    pose.near_arm = (50 * s + 10, 50 * s + 70)
+    return pose
+
+
+def pose_jump(t: float, seed: float) -> Pose:
+    cycle = (t * 0.8 + seed * 0.1) % 1.0
+    if cycle < 0.45:  # running in
+        pose = pose_run(t, seed)
+        return pose
+    air = (cycle - 0.45) / 0.55
+    height = math.sin(math.pi * air)
+    return Pose(
+        bob=0.30 * height,
+        lean=10.0,
+        tilt=-8.0,
+        far_leg=(60, -20),
+        near_leg=(-30, -60),
+        far_arm=(150, 160),
+        near_arm=(140, 170),
+    )
+
+
+def pose_look_down(t: float, seed: float) -> Pose:
+    s = _wave(t, 0.5, seed)
+    return Pose(
+        lean=12.0,
+        tilt=18.0 + 3.0 * s,
+        bob=0.004 * s,
+        far_arm=(45, 80 + 10 * s),
+        near_arm=(50, 85 - 10 * s),
+    )
+
+
+def pose_offer(t: float, seed: float) -> Pose:
+    s = _wave(t, 0.8, seed)
+    return Pose(
+        lean=6.0,
+        tilt=4.0 * s,
+        bob=0.005 * s,
+        far_arm=(20, 30),
+        near_arm=(70 + 5 * s, 80 + 5 * s),
+        hold="snack",
+    )
+
+
+def pose_wave(t: float, seed: float) -> Pose:
+    swing = _wave(t, 2.0, seed)
+    return Pose(
+        bob=0.006 * swing,
+        tilt=4.0 * swing,
+        far_arm=(10, 6),
+        near_arm=(150 + 20 * swing, 175 + 25 * swing),
+    )
+
+
+def pose_scold(t: float, seed: float) -> Pose:
+    wag = _wave(t, 2.4, seed)
+    return Pose(
+        lean=-4.0,
+        tilt=6.0 * wag,
+        far_arm=(30, -40),           # hand on hip
+        near_arm=(115, 160 + 12 * wag),  # wagging finger
+    )
+
+
 ACTIONS: dict[str, Callable[[float, float], Pose]] = {
+    "run": pose_run,
+    "jump": pose_jump,
+    "look_down": pose_look_down,
+    "offer": pose_offer,
+    "wave": pose_wave,
+    "scold": pose_scold,
     "idle": pose_idle,
     "talk": pose_talk,
     "walk": pose_walk,
@@ -264,6 +341,7 @@ class CharacterStyle:
     width: float = 1.0
     hold: str | None = None
     skin: tuple[int, int, int] = SKIN
+    bag: tuple[int, int, int] | None = None
 
     @classmethod
     def from_dict(cls, data: dict[str, Any]) -> "CharacterStyle":
@@ -277,6 +355,7 @@ class CharacterStyle:
         style.width = float(data.get("width", 1.0))
         style.hold = data.get("hold")
         style.skin = _rgb(data.get("skin"), SKIN)
+        style.bag = _rgb(data.get("bag"), (60, 90, 160)) if data.get("bag") else None
         return style
 
 
@@ -427,6 +506,13 @@ class CharacterPainter:
                 left = (a[0][0] + (cx - perp[0] * half_hip * 1.25 - a[0][0]) * frac, a[0][1] + (cy - perp[1] * half_hip * 1.25 - a[0][1]) * frac)
                 right = (a[1][0] + (cx + perp[0] * half_hip * 1.25 - a[1][0]) * frac, a[1][1] + (cy + perp[1] * half_hip * 1.25 - a[1][1]) * frac)
                 draw.line([left, right], fill=_mix(st.longyi, INK, 0.35), width=max(1, outline))
+        if st.bag is not None:
+            bx = (hip[0] + neck[0]) / 2.0 - facing * half_shoulder * 1.15
+            by = (hip[1] + neck[1]) / 2.0 - H * 0.02
+            bw, bh = H * 0.11, H * 0.15
+            draw.rounded_rectangle((bx - bw / 2, by - bh / 2, bx + bw / 2, by + bh / 2), radius=bw * 0.25,
+                                   fill=st.bag, outline=INK, width=outline)
+            draw.line([(bx - bw * 0.3, by - bh * 0.1), (bx + bw * 0.3, by - bh * 0.1)], fill=_mix(st.bag, INK, 0.4), width=outline)
         body = along(0.0, half_hip) + along(1.0, half_shoulder)[::-1]
         draw.polygon(body, fill=st.shirt, outline=INK, width=outline)
         for start_frac in (0.18, 0.42, 0.66):
@@ -445,7 +531,13 @@ class CharacterPainter:
         _, hand = self._limb(draw, shoulder, *pose.near_arm, arm_len, arm_len * 0.95, line, facing)
         draw.ellipse((hand[0] - r_hand, hand[1] - r_hand, hand[0] + r_hand, hand[1] + r_hand), fill=INK)
         hold = pose.hold or st.hold
-        if hold == "cup":
+        if hold == "snack":
+            sw, sh = H * 0.07, H * 0.09
+            draw.polygon([(hand[0] - sw / 2, hand[1] - sh), (hand[0] + sw / 2, hand[1] - sh),
+                          (hand[0] + sw * 0.6, hand[1]), (hand[0] - sw * 0.6, hand[1])],
+                         fill=(236, 92, 70), outline=INK, width=outline)
+            draw.ellipse((hand[0] - sw * 0.2, hand[1] - sh * 0.65, hand[0] + sw * 0.2, hand[1] - sh * 0.35), fill=(255, 220, 90))
+        elif hold == "cup":
             self._draw_cup(draw, hand, H, t, outline)
         elif hold == "spear":
             top = (hand[0] + facing * H * 0.02, hand[1] - H * 0.75)
@@ -484,7 +576,15 @@ class CharacterPainter:
         draw.ellipse((cx - r, cy - r, cx + r, cy + r), fill=st.skin, outline=INK, width=outline + 1)
         look = facing * r * 0.16
         # hats and hair over the top of the head
-        if hat in {"topknot", "hair"}:
+        if hat == "bun":
+            br = r * 0.32
+            bx, by = cx - facing * r * 0.75, cy - r * 0.55
+            draw.ellipse((bx - br, by - br, bx + br, by + br), fill=st.hat_color, outline=INK, width=outline)
+        if hat == "long":
+            draw.rounded_rectangle((cx - r * 1.08, cy - r * 0.6, cx + r * 1.08, cy + r * 0.85), radius=r * 0.4,
+                                   fill=st.hat_color, outline=INK, width=outline)
+            draw.ellipse((cx - r, cy - r, cx + r, cy + r), fill=st.skin, outline=INK, width=outline + 1)
+        if hat in {"topknot", "hair", "bun", "long"}:
             draw.chord((cx - r, cy - r, cx + r, cy + r), 200, 340, fill=st.hat_color, outline=INK, width=outline)
             if hat == "topknot":
                 kr = r * 0.22
@@ -693,6 +793,20 @@ def draw_prop(
             draw.ellipse((px - sr, py - sr, px + sr, py + sr), fill=(255, rng.randint(180, 240), 80))
         glow = unit * 0.02 * (1.0 + 0.3 * math.sin(t * 20.0))
         draw.ellipse((tip[0] - glow, tip[1] - glow, tip[0] + glow, tip[1] + glow), fill=(255, 230, 140, 200))
+        return
+
+    if kind == "puddle":
+        w = float(prop.get("w", 0.12)) * unit
+        h = w * 0.22
+        draw.ellipse((sx - w / 2, sy - h / 2, sx + w / 2, sy + h / 2), fill=(90, 120, 150, 200), outline=(60, 80, 100, 220), width=max(1, outline))
+        draw.ellipse((sx - w * 0.3, sy - h * 0.3, sx - w * 0.05, sy - h * 0.1), fill=(200, 220, 240, 140))
+        rng = random.Random(int(prop.get("seed", 9)))
+        for k in range(4):
+            phase = (t * 0.9 + rng.random()) % 1.0
+            rx = sx + rng.uniform(-0.35, 0.35) * w
+            ry = sy + rng.uniform(-0.25, 0.25) * h
+            rr = w * 0.12 * phase
+            draw.ellipse((rx - rr, ry - rr * 0.3, rx + rr, ry + rr * 0.3), outline=(220, 235, 250, int(200 * (1 - phase))), width=max(1, outline))
         return
 
     if kind == "campfire":

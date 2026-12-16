@@ -1262,6 +1262,8 @@ class SceneRenderer:
         body: tuple[int, int, int],
         cap: tuple[int, int, int],
     ) -> None:
+        if self._background_only:
+            return
         ink = mix_color(body, (0, 0, 0), 0.58)
         outline = max(1, int(bottle_width * 0.10))
         draw.rounded_rectangle(
@@ -1403,6 +1405,8 @@ class SceneRenderer:
         fill: tuple[int, int, int],
         ink: tuple[int, int, int],
     ) -> None:
+        if self._background_only:
+            return
         left = center_x - bubble_width / 2
         top = center_y - bubble_height / 2
         right = center_x + bubble_width / 2
@@ -1444,6 +1448,8 @@ class SceneRenderer:
         wood: tuple[int, int, int],
         metal: tuple[int, int, int],
     ) -> None:
+        if self._background_only:
+            return
         draw.line(
             (center_x - plough_size * 0.54, base_y, center_x + plough_size * 0.50, base_y - plough_size * 0.20),
             fill=wood,
@@ -1476,6 +1482,8 @@ class SceneRenderer:
         lower: tuple[int, int, int],
         turban: tuple[int, int, int],
     ) -> None:
+        if self._background_only:
+            return
         body_x = fridge_center_x - fridge_width * 0.66
         body_height = fridge_height * 0.78
         self._draw_person(
@@ -3750,7 +3758,11 @@ class SceneRenderer:
                     fill=(*accent, int(65 + 35 * math.sin(phase))),
                 )
 
-        draw.rectangle((0, 0, width, height), fill=(255, 176, 96, 6))
+        weather = str(scene.get("weather", "")).lower()
+        if weather in {"rain", "drizzle", "storm"}:
+            self._draw_rain(draw, width, height, global_time, weather)
+        else:
+            draw.rectangle((0, 0, width, height), fill=(255, 176, 96, 6))
         composited = Image.alpha_composite(frame.convert("RGBA"), overlay)
         array = np.asarray(composited.convert("RGB")).astype(np.float32)
         array *= self._vignette_mask()
@@ -3797,6 +3809,25 @@ class SceneRenderer:
         world = resized.crop((left, top, left + target_w, top + target_h))
         self._world_cache[key] = world
         return world
+
+    def _draw_rain(self, draw: ImageDraw.ImageDraw, width: int, height: int, time: float, kind: str) -> None:
+        """Falling rain streaks with a cool, overcast tint."""
+        count = {"drizzle": 70, "rain": 150, "storm": 260}[kind]
+        draw.rectangle((0, 0, width, height), fill=(60, 80, 110, 34))
+        rng = random.Random(4242)
+        length = height * (0.035 if kind != "storm" else 0.05)
+        slant = length * 0.22
+        line_width = max(1, int(height / 900))
+        for index in range(count):
+            speed = rng.uniform(1.6, 2.4)
+            x0 = rng.random()
+            phase = rng.random()
+            y = ((phase + time * speed) % 1.15 - 0.1) * height
+            x = (x0 * 1.1 - 0.05) * width + (y / height) * slant * 4
+            alpha = int(rng.uniform(70, 150))
+            draw.line((x, y, x - slant, y + length), fill=(210, 225, 240, alpha), width=line_width)
+        if kind == "storm" and int(time * 0.4) % 5 == 0 and (time * 0.4) % 1.0 < 0.06:
+            draw.rectangle((0, 0, width, height), fill=(235, 240, 255, 90))
 
     def render_frame(self, timestamp: float) -> Image.Image:
         """Render one timestamp as an RGB Pillow image."""

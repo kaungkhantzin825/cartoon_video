@@ -247,6 +247,68 @@ class AudioMixer:
             signal = high * envelope
             return self._normalize(np.column_stack([signal, np.roll(signal, 3) * 0.96]), 0.20)
 
+        if sound_type == "rain":
+            noise = rng.normal(0.0, 1.0, count).astype(np.float32)
+            kernel = np.ones(6, dtype=np.float32) / 6.0
+            hiss = noise - np.convolve(noise, kernel, mode="same")
+            signal = hiss * 0.35
+            for _ in range(int(duration * 40)):
+                start = int(rng.uniform(0.0, max(0.01, duration - 0.02)) * self.sample_rate)
+                drop = min(count - start, int(0.012 * self.sample_rate))
+                if drop <= 0:
+                    continue
+                local = np.arange(drop, dtype=np.float32) / self.sample_rate
+                signal[start : start + drop] += (
+                    np.sin(2.0 * math.pi * rng.uniform(1800.0, 4200.0) * local).astype(np.float32)
+                    * np.exp(-local * 380.0) * rng.uniform(0.2, 0.7)
+                )
+            fade = np.clip(time / 0.4, 0.0, 1.0) * np.clip((duration - time) / 0.4, 0.0, 1.0)
+            signal *= fade
+            return self._normalize(np.column_stack([signal, np.roll(signal, 23) * 0.95]), 0.26)
+
+        if sound_type == "splash":
+            signal = np.zeros(count, dtype=np.float32)
+            for index in range(3):
+                start = int((0.02 + index * max(0.12, duration / 3.5)) * self.sample_rate)
+                if start >= count:
+                    break
+                local_count = min(count - start, int(0.25 * self.sample_rate))
+                local = np.arange(local_count, dtype=np.float32) / self.sample_rate
+                burst = rng.normal(0.0, 1.0, local_count).astype(np.float32) * np.exp(-local * 22.0)
+                burst += 0.5 * np.sin(2.0 * math.pi * (300.0 + 900.0 * np.exp(-local * 30.0)) * local).astype(np.float32) * np.exp(-local * 30.0)
+                signal[start : start + local_count] += burst
+            return self._normalize(np.column_stack([signal, np.roll(signal, 9) * 0.94]), 0.30)
+
+        if sound_type == "thunder":
+            noise = rng.normal(0.0, 1.0, count).astype(np.float32)
+            kernel = np.ones(400, dtype=np.float32) / 400.0
+            low = np.convolve(noise, kernel, mode="same")
+            envelope = np.exp(-time * 1.4) * (0.6 + 0.4 * np.sin(2.0 * math.pi * 2.3 * time) ** 2)
+            signal = low * envelope * np.clip(time / 0.15, 0.0, 1.0)
+            return self._normalize(np.column_stack([signal, np.roll(signal, 31) * 0.95]), 0.34)
+
+        if sound_type == "wind":
+            noise = rng.normal(0.0, 1.0, count).astype(np.float32)
+            kernel = np.ones(90, dtype=np.float32) / 90.0
+            low = np.convolve(noise, kernel, mode="same")
+            swell = 0.5 + 0.5 * np.sin(2.0 * math.pi * 0.35 * time - 1.2)
+            signal = low * swell * np.clip(time / 0.5, 0.0, 1.0) * np.clip((duration - time) / 0.5, 0.0, 1.0)
+            return self._normalize(np.column_stack([signal, np.roll(signal, 41) * 0.93]), 0.22)
+
+        if sound_type == "bell":
+            signal = np.zeros(count, dtype=np.float32)
+            for index in range(3):
+                start = int((0.02 + index * 0.45) * self.sample_rate)
+                if start >= count:
+                    break
+                local = np.arange(count - start, dtype=np.float32) / self.sample_rate
+                tone = sum(
+                    (1.0 / (k + 1)) * np.sin(2.0 * math.pi * f * local)
+                    for k, f in enumerate((660.0, 1584.0, 2640.0))
+                ).astype(np.float32)
+                signal[start:] += tone * np.exp(-local * 2.2)
+            return self._normalize(np.column_stack([signal, np.roll(signal, 13) * 0.94]), 0.26)
+
         if sound_type == "waves":
             noise = rng.normal(0.0, 1.0, count).astype(np.float32)
             kernel = np.ones(140, dtype=np.float32) / 140.0

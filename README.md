@@ -141,6 +141,19 @@ Storyboards live in `storyboards/`:
 - `foe_tote.json` - 66-second Burmese story with 11 scenes
 - `thread_ball_siege.json` - high-level spec for the thread-ball story (characters, actions, impact words). Not renderable directly.
 - `thread_ball_siege_render.json` - the renderable version of that spec, with shots, impact words and narration
+- `rainy_school.json` / `rainy_school_render.json` - rainy walk home from school (spec and its converted version)
+
+### New story from a spec
+
+A spec (`scene_id`, `start_sec`/`end_sec`, `background`, `characters` with `position`/`action`/`expression`, `subtitle` with `impact_word`, `sfx` cues) is not renderable directly. Convert it, add narration, then render:
+
+```bash
+python scripts/spec_to_storyboard.py storyboards/my_story.json          # writes storyboards/my_story_render.json
+python scripts/generate_myanmar_voice.py --storyboard storyboards/my_story_render.json
+python main.py --storyboard storyboards/my_story_render.json --full
+```
+
+The converter maps keywords to actions, faces, weather, sound effects, character styles and camera shots. It gives a good first draft; edit the `_render.json` to fine-tune (positions, shot `act` overrides). Re-running the converter overwrites the `_render.json`.
 
 Each storyboard sets `width`, `height`, `fps`, `duration`, and a list of scenes. Scene timing is in seconds. Keep dialogue inside the configured safe zone.
 
@@ -197,11 +210,12 @@ Characters are 2D cut-out figures in the style of the reference video (round whi
 ```
 
 - Positions are 0–1 in world space: `x`, `y` = where the feet touch the ground, `h` = body height. `move` is world units per second over the whole scene, so motion continues across cuts.
-- `action`: idle, talk, walk, sneak, push, pull, wrap, point, dismiss, cheer, shocked, sip, sit_sip, hold, blasted.
+- `action`: idle, talk, walk, run, jump, sneak, push, pull, wrap, point, dismiss, cheer, wave, scold, offer, look_down, shocked, sip, sit_sip, hold, blasted.
 - `mouth`: smile, smirk, grin, frown, flat, open, shout, o, talk (animated), shout_talk. `expression`: neutral, angry, annoyed, worried, shocked, smug, sneaky, greedy.
-- Style keys: `shirt`, `pattern`, `longyi` (or `false`), `hat` (topknot, hair, cap, helmet, cone, crown), `hat_color`, `moustache`, `width`, `hold` (spear, cup).
+- Style keys: `shirt`, `pattern`, `longyi` (or `false`), `hat` (topknot, hair, long, bun, cap, helmet, cone, crown), `hat_color`, `moustache`, `width`, `hold` (spear, cup, snack), `bag` (school bag colour).
 - A shot's `act` changes characters for that shot only (`{"hidden": true}` hides one); `hide_props` hides named props.
-- Props: `thread_ball` (`roll`, `spin`, `thread` 0–1), `thread_link` (yellow thread from a character's hand), `coins`, `keg` (sparking fuse), `campfire`, `explosion`.
+- Props: `thread_ball` (`roll`, `spin`, `thread` 0–1), `thread_link` (yellow thread from a character's hand), `coins`, `keg` (sparking fuse), `puddle` (rain ripples), `campfire`, `explosion`.
+- Scene `"weather"`: `drizzle`, `rain` or `storm` (rain streaks; storm adds lightning). SFX types include `rain`, `splash`, `thunder`, `wind`, `bell`.
 - `background_only: true` removes the people and props painted into the drawn background, so the animated cast replaces them.
 
 ## AI backgrounds (GPU)

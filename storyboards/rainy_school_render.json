@@ -1,0 +1,941 @@
+{
+  "version": 1,
+  "title": "မိုးရေထဲက ကျောင်းအပြန်လမ်း",
+  "width": 1080,
+  "height": 1920,
+  "fps": 30,
+  "duration": 60.0,
+  "safe_zone": {
+    "top": 160,
+    "bottom": 240,
+    "left": 96,
+    "right": 96
+  },
+  "subtitle_mode": "phrase",
+  "characters": {
+    "student": {
+      "shirt": "#ffffff",
+      "pattern": "#e6e6e6",
+      "longyi": "#2f6a46",
+      "hat": "hair",
+      "bag": "#3a5aa0"
+    },
+    "student_girl": {
+      "shirt": "#ffffff",
+      "pattern": "#e6e6e6",
+      "longyi": "#2f6a46",
+      "hat": "long",
+      "bag": "#d0507a"
+    },
+    "mother": {
+      "shirt": "#f2e6d2",
+      "pattern": "#c86a4a",
+      "longyi": "#8a3a5a",
+      "hat": "bun"
+    }
+  },
+  "ai_style": {
+    "style": "3D rendered cartoon background, Unreal Engine style, cinematic lighting, highly detailed, Myanmar, empty scene, no people",
+    "negative": "people, person, man, woman, child, character, crowd, face, text, letters, watermark, logo",
+    "backgrounds": {
+      "school_gate_rainy_afternoon_clouds": "school gate rainy afternoon clouds, open ground in the foreground",
+      "village_lane_rain_puddles": "village lane rain puddles, open ground in the foreground",
+      "rainy_road_friends_teasing": "rainy road friends teasing, open ground in the foreground",
+      "corner_snack_stall_rainy_evening": "corner snack stall rainy evening, open ground in the foreground",
+      "home_veranda_and_warm_kitchen": "home veranda and warm kitchen, open ground in the foreground",
+      "sunset_rain_cleared_lane_memory": "sunset rain cleared lane memory, open ground in the foreground"
+    },
+    "seed": 8973
+  },
+  "scenes": [
+    {
+      "id": "scene_01",
+      "start": 0.0,
+      "duration": 9.0,
+      "environment": "village",
+      "seed": 501,
+      "palette": {
+        "sky_top": "#3a4656",
+        "sky_mid": "#6a7888",
+        "horizon": "#a8b4ba",
+        "ground": "#4a4e48",
+        "mid": "#5e665a",
+        "accent": "#e8e2c8",
+        "water": "#5a7080"
+      },
+      "background": "school_gate_rainy_afternoon_clouds",
+      "background_only": true,
+      "cast": [
+        {
+          "id": "child_narrator",
+          "style": "student",
+          "x": 0.38,
+          "y": 0.84,
+          "h": 0.19,
+          "face": "right",
+          "action": "idle",
+          "mouth": "grin",
+          "expression": "neutral"
+        },
+        {
+          "id": "child_friends1",
+          "style": "student_girl",
+          "x": 0.72,
+          "y": 0.84,
+          "h": 0.19,
+          "face": "left",
+          "action": "run",
+          "mouth": "grin",
+          "expression": "neutral",
+          "move": [
+            -0.006,
+            0.0
+          ]
+        },
+        {
+          "id": "child_friends2",
+          "style": "student",
+          "x": 0.61,
+          "y": 0.83,
+          "h": 0.182,
+          "face": "left",
+          "action": "run",
+          "mouth": "grin",
+          "expression": "neutral",
+          "move": [
+            -0.006,
+            0.0
+          ]
+        }
+      ],
+      "props": [
+        {
+          "type": "puddle",
+          "x": 0.42,
+          "y": 0.87,
+          "w": 0.16,
+          "layer": "back",
+          "seed": 1
+        },
+        {
+          "type": "puddle",
+          "x": 0.66,
+          "y": 0.9,
+          "w": 0.12,
+          "layer": "back",
+          "seed": 8
+        }
+      ],
+      "shots": [
+        {
+          "duration": 3.0,
+          "focus": [
+            0.5,
+            0.62
+          ],
+          "zoom": [
+            1.0,
+            1.1424
+          ]
+        },
+        {
+          "duration": 3.0,
+          "focus": [
+            0.38,
+            0.688
+          ],
+          "zoom": [
+            1.65,
+            1.7489999999999999
+          ],
+          "screen_y": 0.4,
+          "punch": true
+        },
+        {
+          "focus": [
+            0.72,
+            0.688
+          ],
+          "zoom": [
+            2.1,
+            2.2260000000000004
+          ],
+          "screen_y": 0.4,
+          "punch": true
+        }
+      ],
+      "variant": "intro",
+      "weather": "drizzle"
+    },
+    {
+      "id": "scene_02",
+      "start": 9.0,
+      "duration": 10.0,
+      "environment": "village",
+      "seed": 502,
+      "palette": {
+        "sky_top": "#3a4656",
+        "sky_mid": "#6a7888",
+        "horizon": "#a8b4ba",
+        "ground": "#4a4e48",
+        "mid": "#5e665a",
+        "accent": "#e8e2c8",
+        "water": "#5a7080"
+      },
+      "background": "village_lane_rain_puddles",
+      "background_only": true,
+      "cast": [
+        {
+          "id": "child_narrator",
+          "style": "student",
+          "x": 0.5,
+          "y": 0.84,
+          "h": 0.19,
+          "face": "right",
+          "action": "jump",
+          "mouth": "grin",
+          "expression": "neutral"
+        },
+        {
+          "id": "child_friends1",
+          "style": "student_girl",
+          "x": 0.5,
+          "y": 0.74,
+          "h": 0.114,
+          "face": "left",
+          "action": "run",
+          "mouth": "grin",
+          "expression": "neutral",
+          "move": [
+            -0.006,
+            0.0
+          ]
+        },
+        {
+          "id": "child_friends2",
+          "style": "student",
+          "x": 0.61,
+          "y": 0.73,
+          "h": 0.109,
+          "face": "left",
+          "action": "run",
+          "mouth": "grin",
+          "expression": "neutral",
+          "move": [
+            -0.006,
+            0.0
+          ]
+        }
+      ],
+      "props": [
+        {
+          "type": "puddle",
+          "x": 0.42,
+          "y": 0.87,
+          "w": 0.16,
+          "layer": "back",
+          "seed": 2
+        },
+        {
+          "type": "puddle",
+          "x": 0.66,
+          "y": 0.9,
+          "w": 0.12,
+          "layer": "back",
+          "seed": 9
+        }
+      ],
+      "shots": [
+        {
+          "duration": 2.5,
+          "focus": [
+            0.5,
+            0.62
+          ],
+          "zoom": [
+            1.05,
+            1.2036
+          ]
+        },
+        {
+          "duration": 2.5,
+          "focus": [
+            0.5,
+            0.688
+          ],
+          "zoom": [
+            1.65,
+            1.7489999999999999
+          ],
+          "screen_y": 0.4,
+          "punch": true
+        },
+        {
+          "duration": 2.5,
+          "focus": [
+            0.5,
+            0.649
+          ],
+          "zoom": [
+            2.1,
+            2.2260000000000004
+          ],
+          "screen_y": 0.4
+        },
+        {
+          "focus": [
+            0.5,
+            0.688
+          ],
+          "zoom": [
+            1.65,
+            1.7489999999999999
+          ],
+          "screen_y": 0.4
+        }
+      ],
+      "variant": "intro",
+      "weather": "rain"
+    },
+    {
+      "id": "scene_03",
+      "start": 19.0,
+      "duration": 10.0,
+      "environment": "village",
+      "seed": 503,
+      "palette": {
+        "sky_top": "#3a4656",
+        "sky_mid": "#6a7888",
+        "horizon": "#a8b4ba",
+        "ground": "#4a4e48",
+        "mid": "#5e665a",
+        "accent": "#e8e2c8",
+        "water": "#5a7080"
+      },
+      "background": "rainy_road_friends_teasing",
+      "background_only": true,
+      "cast": [
+        {
+          "id": "child_narrator",
+          "style": "student",
+          "x": 0.28,
+          "y": 0.84,
+          "h": 0.19,
+          "face": "right",
+          "action": "look_down",
+          "mouth": "grin",
+          "expression": "neutral"
+        },
+        {
+          "id": "child_friends1",
+          "style": "student_girl",
+          "x": 0.72,
+          "y": 0.84,
+          "h": 0.19,
+          "face": "left",
+          "action": "cheer",
+          "mouth": "grin",
+          "expression": "neutral"
+        },
+        {
+          "id": "child_friends2",
+          "style": "student",
+          "x": 0.61,
+          "y": 0.83,
+          "h": 0.182,
+          "face": "left",
+          "action": "cheer",
+          "mouth": "grin",
+          "expression": "neutral"
+        }
+      ],
+      "props": [
+        {
+          "type": "puddle",
+          "x": 0.42,
+          "y": 0.87,
+          "w": 0.16,
+          "layer": "back",
+          "seed": 3
+        },
+        {
+          "type": "puddle",
+          "x": 0.66,
+          "y": 0.9,
+          "w": 0.12,
+          "layer": "back",
+          "seed": 10
+        }
+      ],
+      "shots": [
+        {
+          "duration": 2.5,
+          "focus": [
+            0.5,
+            0.62
+          ],
+          "zoom": [
+            1.1,
+            1.122
+          ]
+        },
+        {
+          "duration": 2.5,
+          "focus": [
+            0.28,
+            0.688
+          ],
+          "zoom": [
+            1.65,
+            1.7489999999999999
+          ],
+          "screen_y": 0.4,
+          "punch": true
+        },
+        {
+          "duration": 2.5,
+          "focus": [
+            0.72,
+            0.688
+          ],
+          "zoom": [
+            2.1,
+            2.2260000000000004
+          ],
+          "screen_y": 0.4
+        },
+        {
+          "focus": [
+            0.28,
+            0.688
+          ],
+          "zoom": [
+            1.65,
+            1.7489999999999999
+          ],
+          "screen_y": 0.4
+        }
+      ],
+      "variant": "intro",
+      "weather": "rain"
+    },
+    {
+      "id": "scene_04",
+      "start": 29.0,
+      "duration": 10.0,
+      "environment": "village",
+      "seed": 504,
+      "palette": {
+        "sky_top": "#3a4656",
+        "sky_mid": "#6a7888",
+        "horizon": "#a8b4ba",
+        "ground": "#4a4e48",
+        "mid": "#5e665a",
+        "accent": "#e8e2c8",
+        "water": "#5a7080"
+      },
+      "background": "corner_snack_stall_rainy_evening",
+      "background_only": true,
+      "cast": [
+        {
+          "id": "child_narrator",
+          "style": "student",
+          "x": 0.38,
+          "y": 0.84,
+          "h": 0.19,
+          "face": "right",
+          "action": "offer",
+          "mouth": "grin",
+          "expression": "neutral"
+        },
+        {
+          "id": "child_friends1",
+          "style": "student_girl",
+          "x": 0.62,
+          "y": 0.84,
+          "h": 0.19,
+          "face": "left",
+          "action": "offer",
+          "mouth": "grin",
+          "expression": "neutral"
+        },
+        {
+          "id": "child_friends2",
+          "style": "student",
+          "x": 0.51,
+          "y": 0.83,
+          "h": 0.182,
+          "face": "left",
+          "action": "cheer",
+          "mouth": "grin",
+          "expression": "neutral"
+        }
+      ],
+      "props": [
+        {
+          "type": "puddle",
+          "x": 0.42,
+          "y": 0.87,
+          "w": 0.16,
+          "layer": "back",
+          "seed": 4
+        },
+        {
+          "type": "puddle",
+          "x": 0.66,
+          "y": 0.9,
+          "w": 0.12,
+          "layer": "back",
+          "seed": 11
+        }
+      ],
+      "shots": [
+        {
+          "duration": 2.5,
+          "focus": [
+            0.5,
+            0.62
+          ],
+          "zoom": [
+            1.0,
+            1.1729999999999998
+          ]
+        },
+        {
+          "duration": 2.5,
+          "focus": [
+            0.38,
+            0.688
+          ],
+          "zoom": [
+            1.65,
+            1.7489999999999999
+          ],
+          "screen_y": 0.4,
+          "punch": true
+        },
+        {
+          "duration": 2.5,
+          "focus": [
+            0.62,
+            0.688
+          ],
+          "zoom": [
+            2.1,
+            2.2260000000000004
+          ],
+          "screen_y": 0.4
+        },
+        {
+          "focus": [
+            0.38,
+            0.688
+          ],
+          "zoom": [
+            1.65,
+            1.7489999999999999
+          ],
+          "screen_y": 0.4
+        }
+      ],
+      "variant": "intro",
+      "weather": "rain"
+    },
+    {
+      "id": "scene_05",
+      "start": 39.0,
+      "duration": 11.0,
+      "environment": "kitchen",
+      "seed": 505,
+      "palette": {
+        "sky_top": "#5a8ab8",
+        "sky_mid": "#a8c8e0",
+        "horizon": "#f0e0b8",
+        "ground": "#6a5a42",
+        "mid": "#7a8a5a",
+        "accent": "#ffe8a8",
+        "water": "#6a9ab8"
+      },
+      "background": "home_veranda_and_warm_kitchen",
+      "background_only": true,
+      "cast": [
+        {
+          "id": "child_narrator",
+          "style": "student",
+          "x": 0.28,
+          "y": 0.84,
+          "h": 0.19,
+          "face": "right",
+          "action": "idle",
+          "mouth": "smile",
+          "expression": "worried"
+        },
+        {
+          "id": "mother_figure",
+          "style": "mother",
+          "x": 0.72,
+          "y": 0.84,
+          "h": 0.25,
+          "face": "left",
+          "action": "scold",
+          "mouth": "smile",
+          "expression": "neutral"
+        }
+      ],
+      "props": [],
+      "shots": [
+        {
+          "duration": 2.75,
+          "focus": [
+            0.5,
+            0.62
+          ],
+          "zoom": [
+            1.0,
+            1.1627999999999998
+          ]
+        },
+        {
+          "duration": 2.75,
+          "focus": [
+            0.28,
+            0.688
+          ],
+          "zoom": [
+            1.65,
+            1.7489999999999999
+          ],
+          "screen_y": 0.4,
+          "punch": true
+        },
+        {
+          "duration": 2.75,
+          "focus": [
+            0.72,
+            0.64
+          ],
+          "zoom": [
+            2.1,
+            2.2260000000000004
+          ],
+          "screen_y": 0.4
+        },
+        {
+          "focus": [
+            0.28,
+            0.688
+          ],
+          "zoom": [
+            1.65,
+            1.7489999999999999
+          ],
+          "screen_y": 0.4
+        }
+      ]
+    },
+    {
+      "id": "scene_06",
+      "start": 50.0,
+      "duration": 10.0,
+      "environment": "village",
+      "seed": 506,
+      "palette": {
+        "sky_top": "#2a2448",
+        "sky_mid": "#c46a5a",
+        "horizon": "#ffc27a",
+        "ground": "#4a3a2e",
+        "mid": "#7a5a42",
+        "accent": "#ffd28a",
+        "water": "#6a7a8a"
+      },
+      "background": "sunset_rain_cleared_lane_memory",
+      "background_only": true,
+      "cast": [
+        {
+          "id": "child_narrator",
+          "style": "student",
+          "x": 0.5,
+          "y": 0.84,
+          "h": 0.19,
+          "face": "right",
+          "action": "idle",
+          "mouth": "smile",
+          "expression": "neutral"
+        }
+      ],
+      "props": [
+        {
+          "type": "puddle",
+          "x": 0.42,
+          "y": 0.87,
+          "w": 0.16,
+          "layer": "back",
+          "seed": 6
+        },
+        {
+          "type": "puddle",
+          "x": 0.66,
+          "y": 0.9,
+          "w": 0.12,
+          "layer": "back",
+          "seed": 13
+        }
+      ],
+      "shots": [
+        {
+          "duration": 2.5,
+          "focus": [
+            0.5,
+            0.62
+          ],
+          "zoom": [
+            1.15,
+            1.1729999999999998
+          ]
+        },
+        {
+          "duration": 2.5,
+          "focus": [
+            0.5,
+            0.688
+          ],
+          "zoom": [
+            1.65,
+            1.7489999999999999
+          ],
+          "screen_y": 0.4,
+          "punch": true
+        },
+        {
+          "duration": 2.5,
+          "focus": [
+            0.5,
+            0.688
+          ],
+          "zoom": [
+            2.1,
+            2.2260000000000004
+          ],
+          "screen_y": 0.4
+        },
+        {
+          "focus": [
+            0.5,
+            0.688
+          ],
+          "zoom": [
+            1.65,
+            1.7489999999999999
+          ],
+          "screen_y": 0.4
+        }
+      ],
+      "variant": "intro"
+    }
+  ],
+  "subtitles": [
+    {
+      "start": 0.4,
+      "end": 8.5,
+      "text": "ငယ်ငယ်တုန်းက မိုးရာသီ ကျောင်းဆင်းချိန်ဟာ အပျော်ဆုံး အချိန်တစ်ခုပါပဲ",
+      "style": "default",
+      "impact": "အပျော်ဆုံး"
+    },
+    {
+      "start": 9.4,
+      "end": 18.5,
+      "text": "ထီးဆောင်းမယ့်အစား မိုးစက်တွေနဲ့အပြိုင် ပြေးရင်း ရေအိုင်လေးတွေကို ခုန်ကျော်ခဲ့ကြတယ်",
+      "style": "default",
+      "impact": "အပြိုင် ပြေးရင်း"
+    },
+    {
+      "start": 19.4,
+      "end": 28.5,
+      "text": "လွယ်အိတ်စိုတာရော ရွှံ့ပေတာရော ဂရုမစိုက်ဘဲ အော်ဟစ်ရယ်မောရင်း ပြေးခဲ့ကြတာပါ",
+      "style": "default",
+      "impact": "ရယ်မောရင်း"
+    },
+    {
+      "start": 29.4,
+      "end": 38.5,
+      "text": "လမ်းထောင့်မုန့်ဆိုင်ရှေ့မှာ ငွေကြွေလေးတွေရေပြီး မုန့်ထုပ်လေးကို ခွဲစားရတာ အရသာအရှိဆုံးပဲ",
+      "style": "default",
+      "impact": "ခွဲစားရတာ"
+    },
+    {
+      "start": 39.4,
+      "end": 49.5,
+      "text": "အိမ်ပြန်ရောက်တော့ စိုရွှဲနေပေမဲ့ အမေ့အပြုံးနဲ့ ဟင်းနံ့သင်းသင်းလေးကြောင့် အမောပြေခဲ့တယ်",
+      "style": "default",
+      "impact": "အမောပြေခဲ့တယ်"
+    },
+    {
+      "start": 50.4,
+      "end": 59.5,
+      "text": "ဘာမှ မခမ်းနားခဲ့ပေမဲ့ အဲဒီရိုးရှင်းတဲ့ ငယ်ဘဝလေးတွေကို ကြီးလာမှ အလွမ်းရဆုံးပါပဲ",
+      "style": "default",
+      "impact": "အလွမ်းရဆုံးပါပဲ"
+    }
+  ],
+  "audio": {
+    "voiceover": [
+      {
+        "start": 0.4,
+        "duration": 4.416,
+        "text": "ငယ်ငယ်တုန်းက မိုးရာသီ ကျောင်းဆင်းချိန်ဟာ အပျော်ဆုံး အချိန်တစ်ခုပါပဲ",
+        "gain_db": -1.5,
+        "synth": "voice",
+        "source": "assets/voice/rainy_school_render_line_01.mp3",
+        "voice": "my-MM-ThihaNeural",
+        "rate": "+0%"
+      },
+      {
+        "start": 9.4,
+        "duration": 5.448,
+        "text": "ထီးဆောင်းမယ့်အစား မိုးစက်တွေနဲ့အပြိုင် ပြေးရင်း ရေအိုင်လေးတွေကို ခုန်ကျော်ခဲ့ကြတယ်",
+        "gain_db": -1.5,
+        "synth": "voice",
+        "source": "assets/voice/rainy_school_render_line_02.mp3",
+        "voice": "my-MM-ThihaNeural",
+        "rate": "+0%"
+      },
+      {
+        "start": 19.4,
+        "duration": 5.808,
+        "text": "လွယ်အိတ်စိုတာရော ရွှံ့ပေတာရော ဂရုမစိုက်ဘဲ အော်ဟစ်ရယ်မောရင်း ပြေးခဲ့ကြတာပါ",
+        "gain_db": -1.5,
+        "synth": "voice",
+        "source": "assets/voice/rainy_school_render_line_03.mp3",
+        "voice": "my-MM-ThihaNeural",
+        "rate": "+0%"
+      },
+      {
+        "start": 29.4,
+        "duration": 5.808,
+        "text": "လမ်းထောင့်မုန့်ဆိုင်ရှေ့မှာ ငွေကြွေလေးတွေရေပြီး မုန့်ထုပ်လေးကို ခွဲစားရတာ အရသာအရှိဆုံးပဲ",
+        "gain_db": -1.5,
+        "synth": "voice",
+        "source": "assets/voice/rainy_school_render_line_04.mp3",
+        "voice": "my-MM-ThihaNeural",
+        "rate": "+0%"
+      },
+      {
+        "start": 39.4,
+        "duration": 5.736,
+        "text": "အိမ်ပြန်ရောက်တော့ စိုရွှဲနေပေမဲ့ အမေ့အပြုံးနဲ့ ဟင်းနံ့သင်းသင်းလေးကြောင့် အမောပြေခဲ့တယ်",
+        "gain_db": -1.5,
+        "synth": "voice",
+        "source": "assets/voice/rainy_school_render_line_05.mp3",
+        "voice": "my-MM-ThihaNeural",
+        "rate": "+0%"
+      },
+      {
+        "start": 50.4,
+        "duration": 5.688,
+        "text": "ဘာမှ မခမ်းနားခဲ့ပေမဲ့ အဲဒီရိုးရှင်းတဲ့ ငယ်ဘဝလေးတွေကို ကြီးလာမှ အလွမ်းရဆုံးပါပဲ",
+        "gain_db": -1.5,
+        "synth": "voice",
+        "source": "assets/voice/rainy_school_render_line_06.mp3",
+        "voice": "my-MM-ThihaNeural",
+        "rate": "+0%"
+      }
+    ],
+    "sfx": [
+      {
+        "start": 0.6,
+        "duration": 1.6,
+        "type": "bell",
+        "gain_db": -11.0,
+        "seed": 910,
+        "cue": "school_bell_distant_ring"
+      },
+      {
+        "start": 3.5,
+        "duration": 2.5,
+        "type": "thunder",
+        "gain_db": -13.0,
+        "seed": 911,
+        "cue": "distant_thunder_soft_rumble"
+      },
+      {
+        "start": 9.8,
+        "duration": 6.0,
+        "type": "rain",
+        "gain_db": -9.0,
+        "seed": 920,
+        "cue": "light_rain_patters_loop"
+      },
+      {
+        "start": 12.2,
+        "duration": 1.0,
+        "type": "splash",
+        "gain_db": -7.0,
+        "seed": 921,
+        "cue": "puddle_splash_footsteps"
+      },
+      {
+        "start": 20.5,
+        "duration": 0.6,
+        "type": "sparkle",
+        "gain_db": -8.0,
+        "seed": 930,
+        "cue": "kids_laughter_distant_warm"
+      },
+      {
+        "start": 30.2,
+        "duration": 0.6,
+        "type": "coin",
+        "gain_db": -9.0,
+        "seed": 940,
+        "cue": "coins_clinking_soft"
+      },
+      {
+        "start": 33.5,
+        "duration": 0.6,
+        "type": "sparkle",
+        "gain_db": -10.0,
+        "seed": 941,
+        "cue": "snack_bag_crinkle_soft"
+      },
+      {
+        "start": 40.0,
+        "duration": 1.2,
+        "type": "creak",
+        "gain_db": -10.0,
+        "seed": 950,
+        "cue": "wooden_door_creak_gentle"
+      },
+      {
+        "start": 45.0,
+        "duration": 1.2,
+        "type": "sparkle",
+        "gain_db": -11.0,
+        "seed": 951,
+        "cue": "warm_ambient_chime_soft"
+      },
+      {
+        "start": 51.0,
+        "duration": 3.0,
+        "type": "wind",
+        "gain_db": -11.0,
+        "seed": 960,
+        "cue": "evening_breeze_leaves_soft"
+      },
+      {
+        "start": 57.5,
+        "duration": 1.2,
+        "type": "sparkle",
+        "gain_db": -8.0,
+        "seed": 961,
+        "cue": "piano_final_warm_chord"
+      }
+    ],
+    "bgm": {
+      "start": 0.0,
+      "duration": 60.0,
+      "type": "ambient",
+      "gain_db": -20.0,
+      "seed": 700
+    }
+  }
+}
