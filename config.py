@@ -44,6 +44,33 @@ SUBTITLE_TEXT_COLOR = (255, 255, 255, 255)
 SUBTITLE_PILL_COLOR = (7, 12, 20, SUBTITLE_PILL_ALPHA)
 SUBTITLE_SHADOW_COLOR = (0, 0, 0, 150)
 
+# "phrase" shows one Burmese phrase at a time in big outlined text (like the
+# reference videos); "sentence" shows the whole line at the bottom.
+# A storyboard can override this with a top-level "subtitle_mode" key.
+SUBTITLE_MODE = "phrase"
+PHRASE_FONT_SIZE = 84
+PHRASE_CENTER_Y = 0.70
+PHRASE_MAX_WIDTH_RATIO = 0.86
+PHRASE_STROKE_WIDTH = 10
+PHRASE_POP_SECONDS = 0.14
+PHRASE_IMPACT_SCALE = 1.14
+PHRASE_IMPACT_COLOR = (255, 214, 10, 255)
+# Voice cues that start within this many seconds of a subtitle are used to
+# time the phrases, so captions follow the narration.
+PHRASE_VOICE_MATCH = 0.6
+
+# Fonts used for characters the Myanmar font lacks (Latin, digits, punctuation).
+FALLBACK_FONT_NAMES = (
+    "NotoSans-Bold.ttf",
+    "NotoSans-Regular.ttf",
+    "DejaVuSans-Bold.ttf",
+    "DejaVuSans.ttf",
+    "LiberationSans-Bold.ttf",
+    "arialbd.ttf",
+    "arial.ttf",
+    "segoeuib.ttf",
+)
+
 WORLD_SCALE = 1.55
 
 QA_SAMPLE_INTERVAL = 0.5
@@ -55,6 +82,9 @@ QA_CLIP_SALIENT_SAT = 0.30
 QA_CLIP_SALIENT_VAL = 0.55
 QA_CLIP_GRADIENT = 22
 QA_CLIP_MIN_AREA_RATIO = 0.001
+# Close-ups crop characters at the waist on purpose (as in the reference
+# videos), so objects touching only the bottom edge are not reported.
+QA_CLIP_IGNORE_BOTTOM = True
 
 MYANMAR_FONT_NAMES = (
     "NotoSansMyanmar-Regular.ttf",
@@ -114,6 +144,24 @@ def find_font(bold: bool = False) -> Optional[Path]:
         for candidate in directory.rglob("*Myanmar*.otf"):
             return candidate
 
+    return None
+
+
+def find_fallback_font() -> Optional[Path]:
+    """Find a Latin-capable font for characters missing from the Myanmar font."""
+    for directory in _system_font_dirs():
+        if not directory.is_dir():
+            continue
+        for name in FALLBACK_FONT_NAMES:
+            candidate = directory / name
+            if candidate.is_file():
+                return candidate
+    for directory in _system_font_dirs():
+        if not directory.is_dir() or directory == FONTS_DIR:
+            continue
+        for name in FALLBACK_FONT_NAMES[:6]:
+            for candidate in directory.rglob(name):
+                return candidate
     return None
 
 

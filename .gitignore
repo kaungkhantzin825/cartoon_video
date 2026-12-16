@@ -16,6 +16,7 @@ output/
 
 # Local reference footage / private assets
 example video/
+example_video/
 
 # OS / editor
 .DS_Store

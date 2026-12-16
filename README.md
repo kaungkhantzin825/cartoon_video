@@ -11,7 +11,9 @@ It renders 9:16 frames, draws Burmese subtitles with proper shaping, mixes real 
 - JSON storyboards with scene timing, environment, dialogue, and audio cues
 - 1080x1920 vertical output at 30fps (configurable per storyboard)
 - Burmese text shaping fallback using `uharfbuzz` + `freetype-py` when Pillow lacks Raqm
-- White Burmese subtitles with heavy black outline, gradient bottom band, fade, and safe-area placement
+- Phrase captions like the reference videos: one Burmese phrase at a time, big outlined text at ~70% height, timed to the narration, impact word in yellow with a pop-in
+- Shot-based camera: each scene splits into 2–3 s shots that frame a face or prop, with punch-in cuts and camera shake
+- Fallback font for characters the Myanmar font lacks (Latin, digits, `.`), so they never show as boxes
 - Real Myanmar narration using pre-generated `edge-tts` MP3 lines, plus SFX/BGM and FFmpeg loudness normalization
 - Automated QA for black frames, duplicate frames, clipping, audio drift, and peaks
 - Preview mode for fast 540x960 / 15fps / 3s tests
@@ -62,6 +64,12 @@ Preview (fast, 3 seconds):
 
 ```bash
 python main.py --storyboard storyboards/foe_tote.json --preview
+```
+
+Thread-ball siege story (60 s, 26 shots):
+
+```bash
+python main.py --storyboard storyboards/thread_ball_siege_render.json --output output/thread_ball_siege.mp4
 ```
 
 Full 66-second storyboard:
@@ -120,8 +128,26 @@ Storyboards live in `storyboards/`:
 
 - `sample_story.json` - short demo story
 - `foe_tote.json` - 66-second Burmese story with 11 scenes
+- `thread_ball_siege.json` - high-level spec for the thread-ball story (characters, actions, impact words). Not renderable directly.
+- `thread_ball_siege_render.json` - the renderable version of that spec, with shots, impact words and narration
 
 Each storyboard sets `width`, `height`, `fps`, `duration`, and a list of scenes. Scene timing is in seconds. Keep dialogue inside the configured safe zone.
+
+Optional keys:
+
+- `"subtitle_mode": "phrase"` (default) or `"sentence"` (whole line at the bottom).
+- `"impact"` on a subtitle cue: the word to show in yellow.
+- `"shots"` on a scene: short camera shots instead of `camera.keyframes`. Positions are 0–1 in world space; the last shot fills the rest of the scene.
+
+```json
+"shots": [
+  {"duration": 2.4, "focus": [0.50, 0.62], "zoom": [1.0, 1.06]},
+  {"duration": 2.0, "focus": [0.70, 0.58], "zoom": [1.75, 1.85], "screen_y": 0.40, "punch": true},
+  {"focus": [0.72, 0.58], "zoom": [2.1, 2.25], "shake": 0.012}
+]
+```
+
+`focus` is the point to frame (usually a face), `screen_y` is where it lands on screen (0.42 keeps faces above the captions), `drift` moves the camera over the shot, `punch` zooms in briefly at the cut, and `shake` adds camera shake.
 
 For a faster Kaggle test, copy a storyboard and lower the resolution:
 

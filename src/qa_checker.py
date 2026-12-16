@@ -208,7 +208,12 @@ def _salient_components(image: Image.Image) -> list[dict[str, Any]]:
                 max_x = max(max_x, current_x)
                 min_y = min(min_y, current_y)
                 max_y = max(max_y, current_y)
-                if current_x == 0 or current_x == width - 1 or current_y == 0 or current_y == height - 1:
+                if (
+                    current_x == 0
+                    or current_x == width - 1
+                    or current_y == 0
+                    or (current_y == height - 1 and not config.QA_CLIP_IGNORE_BOTTOM)
+                ):
                     touches_edge = True
                 for neighbor_y, neighbor_x in (
                     (current_y - 1, current_x),

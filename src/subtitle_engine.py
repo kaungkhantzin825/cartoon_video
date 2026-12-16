@@ -1,10 +1,20 @@
-"""Burmese subtitle rendering with HarfBuzz shaping and outlined safe-area text."""
+"""Burmese subtitle rendering with HarfBuzz shaping and outlined safe-area text.
+
+Two modes:
+
+* ``phrase`` (default): one phrase at a time, big outlined text around 70% of
+  the frame height, timed to the narration, with the storyboard's ``impact``
+  word in yellow and a small pop-in. This matches the reference videos.
+* ``sentence``: the whole line at the bottom of the frame.
+"""
 
 from __future__ import annotations
 
+import unicodedata
 import warnings
+from dataclasses import dataclass
 from pathlib import Path
-from typing import Any
+from typing import Any, Callable
 
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter, ImageFont, features
@@ -12,10 +22,29 @@ from PIL import Image, ImageDraw, ImageFilter, ImageFont, features
 import config
 
 
-class HarfBuzzLineRenderer:
-    """Shape text with HarfBuzz and rasterize glyphs with FreeType."""
+def normalize_text(text: str) -> str:
+    """Normalize punctuation the Myanmar font cannot draw."""
+    text = text.replace("...", "…")
+    return " ".join(text.split())
 
-    def __init__(self, font_path: Path, font_size: int) -> None:
+
+def _is_myanmar(character: str) -> bool:
+    code = ord(character)
+    return (
+        0x1000 <= code <= 0x109F
+        or 0xA9E0 <= code <= 0xA9FF
+        or 0xAA60 <= code <= 0xAA7F
+    )
+
+
+class HarfBuzzLineRenderer:
+    """Shape text with HarfBuzz and rasterize glyphs with FreeType.
+
+    Characters the primary (Myanmar) font lacks are drawn with an optional
+    fallback font instead of showing as empty boxes.
+    """
+
+    def __init__(self, font_path: Path, font_size: int, fallback_path: Path | None = None) -> None:
         import freetype
         import uharfbuzz as hb
 
@@ -23,38 +52,69 @@ class HarfBuzzLineRenderer:
         self.hb = hb
         self.font_path = font_path
         self.font_size = int(font_size)
-        self.blob = hb.Blob.from_file_path(str(font_path))
-        self.face = hb.Face(self.blob)
-        self.font = hb.Font(self.face)
-        self.font.scale = (self.font_size * 64, self.font_size * 64)
-        self.ft_face = freetype.Face(str(font_path))
-        self.ft_face.set_pixel_sizes(0, self.font_size)
+        self.faces: list[tuple[Any, Any]] = [self._load_face(font_path)]
+        if fallback_path is not None and Path(fallback_path) != Path(font_path):
+            try:
+                self.faces.append(self._load_face(Path(fallback_path)))
+            except Exception:  # noqa: BLE001 - a broken fallback must not stop rendering
+                pass
         self.ascent = max(1, int(round(self.font_size * 1.10)))
         self.descent = max(1, int(round(self.font_size * 0.35)))
         self.line_height = max(self.ascent + self.descent, int(round(self.font_size * 2.15)))
 
-    def _shape(self, text: str) -> tuple[list[tuple[int, int, int, int, int]], float]:
-        buffer = self.hb.Buffer()
-        buffer.add_str(text)
-        buffer.guess_segment_properties()
-        self.hb.shape(
-            self.font,
-            buffer,
-            {"kern": True, "liga": True, "ccmp": True, "mark": True, "mkmk": True},
-        )
-        shaped: list[tuple[int, int, int, int, int]] = []
+    def _load_face(self, path: Path) -> tuple[Any, Any]:
+        blob = self.hb.Blob.from_file_path(str(path))
+        hb_font = self.hb.Font(self.hb.Face(blob))
+        hb_font.scale = (self.font_size * 64, self.font_size * 64)
+        ft_face = self.freetype.Face(str(path))
+        ft_face.set_pixel_sizes(0, self.font_size)
+        return hb_font, ft_face
+
+    def _face_index(self, character: str) -> int:
+        if len(self.faces) == 1 or character.isspace() or _is_myanmar(character):
+            return 0
+        if unicodedata.category(character) in {"Mn", "Mc", "Cf"}:
+            return 0
+        if self.faces[0][1].get_char_index(ord(character)):
+            return 0
+        if self.faces[1][1].get_char_index(ord(character)):
+            return 1
+        return 0
+
+    def _runs(self, text: str) -> list[tuple[int, str]]:
+        runs: list[tuple[int, str]] = []
+        for character in text:
+            index = runs[-1][0] if runs and character.isspace() else self._face_index(character)
+            if runs and runs[-1][0] == index:
+                runs[-1] = (index, runs[-1][1] + character)
+            else:
+                runs.append((index, character))
+        return runs
+
+    def _shape(self, text: str) -> tuple[list[tuple[int, int, int, int, int, int]], float]:
+        shaped: list[tuple[int, int, int, int, int, int]] = []
         advance = 0.0
-        for info, position in zip(buffer.glyph_infos, buffer.glyph_positions):
-            shaped.append(
-                (
-                    int(info.codepoint),
-                    int(position.x_offset),
-                    int(position.y_offset),
-                    int(position.x_advance),
-                    int(position.y_advance),
-                )
+        for face_index, run in self._runs(text):
+            buffer = self.hb.Buffer()
+            buffer.add_str(run)
+            buffer.guess_segment_properties()
+            self.hb.shape(
+                self.faces[face_index][0],
+                buffer,
+                {"kern": True, "liga": True, "ccmp": True, "mark": True, "mkmk": True},
             )
-            advance += float(position.x_advance) / 64.0
+            for info, position in zip(buffer.glyph_infos, buffer.glyph_positions):
+                shaped.append(
+                    (
+                        face_index,
+                        int(info.codepoint),
+                        int(position.x_offset),
+                        int(position.y_offset),
+                        int(position.x_advance),
+                        int(position.y_advance),
+                    )
+                )
+                advance += float(position.x_advance) / 64.0
         return shaped, advance
 
     def advance(self, text: str) -> float:
@@ -62,17 +122,19 @@ class HarfBuzzLineRenderer:
         _, width = self._shape(text)
         return width
 
-    def _glyph_bitmap(self, glyph_id: int) -> np.ndarray:
-        self.ft_face.load_glyph(
+    def _glyph_bitmap(self, face_index: int, glyph_id: int) -> tuple[np.ndarray, int, int]:
+        ft_face = self.faces[face_index][1]
+        ft_face.load_glyph(
             glyph_id,
             self.freetype.FT_LOAD_RENDER | self.freetype.FT_LOAD_TARGET_NORMAL,
         )
-        bitmap = self.ft_face.glyph.bitmap
+        glyph = ft_face.glyph
+        bitmap = glyph.bitmap
         width = int(bitmap.width)
         rows = int(bitmap.rows)
         pitch = int(bitmap.pitch)
         if width <= 0 or rows <= 0 or not bitmap.buffer:
-            return np.zeros((0, 0), dtype=np.uint8)
+            return np.zeros((0, 0), dtype=np.uint8), 0, 0
         raw_buffer = bitmap.buffer
         if not isinstance(raw_buffer, (bytes, bytearray, memoryview)):
             raw_buffer = bytes(raw_buffer)
@@ -80,15 +142,13 @@ class HarfBuzzLineRenderer:
         data = data.reshape(rows, abs(pitch))[:, :width]
         if pitch < 0:
             data = data[::-1]
-        return data
+        return data, int(glyph.bitmap_left), int(glyph.bitmap_top)
 
     def render_lines(self, lines: list[str], spacing: int) -> Image.Image:
         """Rasterize centered lines into a tightly cropped alpha mask."""
         if not lines:
             return Image.new("L", (1, 1), 0)
-        shaped_lines: list[tuple[list[tuple[int, int, int, int, int]], float]] = [
-            self._shape(line) for line in lines
-        ]
+        shaped_lines = [self._shape(line) for line in lines]
         max_advance = max((advance for _, advance in shaped_lines), default=0.0)
         margin = max(8, int(round(self.font_size * 0.55)))
         canvas_width = max(1, int(round(max_advance + margin * 2)))
@@ -100,12 +160,11 @@ class HarfBuzzLineRenderer:
             baseline = margin + self.ascent + line_index * step
             pen_x = (canvas_width - advance) / 2.0
             pen_y = float(baseline)
-            for glyph_id, x_offset, y_offset, x_advance, y_advance in glyphs:
-                bitmap = self._glyph_bitmap(glyph_id)
+            for face_index, glyph_id, x_offset, y_offset, x_advance, y_advance in glyphs:
+                bitmap, left, top = self._glyph_bitmap(face_index, glyph_id)
                 if bitmap.size:
-                    glyph = self.ft_face.glyph
-                    target_x = int(round(pen_x + x_offset / 64.0 + glyph.bitmap_left))
-                    target_y = int(round(pen_y - y_offset / 64.0 - glyph.bitmap_top))
+                    target_x = int(round(pen_x + x_offset / 64.0 + left))
+                    target_y = int(round(pen_y - y_offset / 64.0 - top))
                     source_x = max(0, -target_x)
                     source_y = max(0, -target_y)
                     destination_x = max(0, target_x)
@@ -134,68 +193,77 @@ class HarfBuzzLineRenderer:
         return Image.fromarray(cropped, mode="L")
 
 
+@dataclass
+class Phrase:
+    start: float
+    end: float
+    text: str
+    impact: bool
+    cue_end: float
+
+
+def _ease_out_back(value: float) -> float:
+    value = max(0.0, min(1.0, value))
+    c1 = 1.70158
+    c3 = c1 + 1.0
+    return 1.0 + c3 * (value - 1.0) ** 3 + c1 * (value - 1.0) ** 2
+
+
 class SubtitleEngine:
-    """Draw timed Burmese subtitles with proper glyph shaping and safe-area padding."""
+    """Composite Burmese subtitles onto frames."""
 
     def __init__(self, storyboard: dict[str, Any], width: int, height: int) -> None:
         self.width = int(width)
         self.height = int(height)
         self.scale = self.height / 1920.0
+        self.mode = str(storyboard.get("subtitle_mode", config.SUBTITLE_MODE)).lower()
+        if self.mode not in {"phrase", "sentence"}:
+            self.mode = "phrase"
         self.font_size = max(18, int(round(config.SUBTITLE_FONT_SIZE * self.scale)))
+        self.phrase_font_size = max(24, int(round(config.PHRASE_FONT_SIZE * self.scale)))
         self.max_width = min(
             int(self.width * config.SUBTITLE_MAX_WIDTH_RATIO),
             int(self.width - 2 * config.SUBTITLE_SAFE_SIDE * self.scale),
         )
+        self.phrase_max_width = int(self.width * config.PHRASE_MAX_WIDTH_RATIO)
         self.bottom_padding = int(round(config.SUBTITLE_BOTTOM_PADDING * self.scale))
         self.safe_side = int(round(config.SUBTITLE_SAFE_SIDE * self.scale))
         self.pill_radius = max(12, int(round(config.SUBTITLE_PILL_RADIUS * self.scale)))
         self.pill_enabled = bool(config.SUBTITLE_PILL_ENABLED)
         self.stroke_width = max(2, int(round(config.SUBTITLE_STROKE_WIDTH * self.scale)))
+        self.phrase_stroke_width = max(3, int(round(config.PHRASE_STROKE_WIDTH * self.scale)))
         self.line_spacing = max(3, int(round(config.SUBTITLE_LINE_SPACING * self.scale)))
         self.fade_duration = max(0.08, config.SUBTITLE_FADE)
         self.subtitles = sorted(
             (cue for cue in storyboard.get("subtitles", []) if cue.get("text")),
             key=lambda cue: float(cue.get("start", 0.0)),
         )
+        self.voice_cues = list((storyboard.get("audio", {}) or {}).get("voiceover", []) or [])
         self.raqm_available = bool(features.check("raqm"))
         self.font_path = config.find_font(bold=False)
         self.bold_font_path = config.find_font(bold=True) or self.font_path
-        self.font = self._load_font(self.font_path, self.font_size)
-        self.bold_font = self._load_font(self.bold_font_path, self.font_size)
-        self.hb_renderer: HarfBuzzLineRenderer | None = None
-        self.hb_bold_renderer: HarfBuzzLineRenderer | None = None
+        self.fallback_font_path = config.find_fallback_font()
+        self.hb_renderers: dict[tuple[bool, int], HarfBuzzLineRenderer] = {}
+        self.pil_fonts: dict[tuple[bool, int], ImageFont.FreeTypeFont | ImageFont.ImageFont] = {}
         self.backend = "pillow-basic"
 
-        if self.raqm_available:
-            self.backend = "raqm"
-        else:
+        # HarfBuzz is preferred everywhere so local and Kaggle renders match.
+        if self.font_path is not None:
             try:
-                if self.font_path is not None:
-                    self.hb_renderer = HarfBuzzLineRenderer(self.font_path, self.font_size)
-                    self.hb_bold_renderer = (
-                        HarfBuzzLineRenderer(self.bold_font_path, self.font_size)
-                        if self.bold_font_path is not None
-                        else self.hb_renderer
-                    )
-                    self.backend = "harfbuzz"
+                self._hb_renderer(False, self.font_size)
+                self.backend = "harfbuzz"
+            except Exception as exc:  # noqa: BLE001
+                if self.raqm_available:
+                    self.backend = "raqm"
                 else:
-                    raise FileNotFoundError("No Myanmar font available for HarfBuzz shaping")
-            except Exception as exc:
-                warnings.warn(
-                    "Pillow lacks libraqm and the HarfBuzz/FreeType fallback could not be initialized "
-                    f"({exc}). Burmese glyph shaping may be incorrect. Install uharfbuzz and freetype-py, "
-                    "or use a Pillow build with libraqm.",
-                    RuntimeWarning,
-                    stacklevel=2,
-                )
-
-        if self.backend == "harfbuzz":
-            warnings.warn(
-                "Pillow was built without libraqm. Using HarfBuzz + FreeType for correct Burmese shaping.",
-                RuntimeWarning,
-                stacklevel=2,
-            )
-        if self.font_path is None:
+                    warnings.warn(
+                        "HarfBuzz/FreeType could not be initialized and Pillow lacks libraqm "
+                        f"({exc}). Burmese glyph shaping may be incorrect. Install uharfbuzz and "
+                        "freetype-py.",
+                        RuntimeWarning,
+                        stacklevel=2,
+                    )
+        else:
             warnings.warn(
                 "Noto Sans Myanmar was not found in fonts/ or system font directories. "
                 "Burmese text may render as missing-glyph boxes. Place NotoSansMyanmar-Regular.ttf "
@@ -204,138 +272,259 @@ class SubtitleEngine:
                 stacklevel=2,
             )
 
-    def _load_font(self, path: Path | None, size: int) -> ImageFont.FreeTypeFont | ImageFont.ImageFont:
-        layout_engine = ImageFont.Layout.RAQM if self.raqm_available else ImageFont.Layout.BASIC
-        if path is not None:
-            try:
-                return ImageFont.truetype(str(path), size=size, layout_engine=layout_engine)
-            except OSError as exc:
-                warnings.warn(
-                    f"Could not load subtitle font {path}: {exc}. Falling back to Pillow's default font.",
-                    RuntimeWarning,
-                    stacklevel=2,
-                )
-        try:
-            return ImageFont.load_default(size=size)
-        except TypeError:
-            return ImageFont.load_default()
+        self.phrases = self._build_phrases() if self.mode == "phrase" else []
+        self._phrase_cache: dict[tuple[str, bool], Image.Image] = {}
+
+    # ------------------------------------------------------------------ fonts
+
+    def _hb_renderer(self, bold: bool, size: int) -> HarfBuzzLineRenderer:
+        key = (bold, size)
+        if key not in self.hb_renderers:
+            path = self.bold_font_path if bold else self.font_path
+            if path is None:
+                raise FileNotFoundError("No Myanmar font available for HarfBuzz shaping")
+            self.hb_renderers[key] = HarfBuzzLineRenderer(path, size, self.fallback_font_path)
+        return self.hb_renderers[key]
+
+    def _pil_font(self, bold: bool, size: int) -> ImageFont.FreeTypeFont | ImageFont.ImageFont:
+        key = (bold, size)
+        if key not in self.pil_fonts:
+            path = self.bold_font_path if bold else self.font_path
+            layout_engine = ImageFont.Layout.RAQM if self.raqm_available else ImageFont.Layout.BASIC
+            font: ImageFont.FreeTypeFont | ImageFont.ImageFont | None = None
+            if path is not None:
+                try:
+                    font = ImageFont.truetype(str(path), size=size, layout_engine=layout_engine)
+                except OSError as exc:
+                    warnings.warn(f"Could not load subtitle font {path}: {exc}", RuntimeWarning, stacklevel=2)
+            if font is None:
+                try:
+                    font = ImageFont.load_default(size=size)
+                except TypeError:
+                    font = ImageFont.load_default()
+            self.pil_fonts[key] = font
+        return self.pil_fonts[key]
 
     def diagnostics(self) -> dict[str, Any]:
         """Return shaping and font information for logs."""
         return {
             "backend": self.backend,
+            "mode": self.mode,
             "raqm": self.raqm_available,
             "font": str(self.font_path) if self.font_path else None,
             "bold_font": str(self.bold_font_path) if self.bold_font_path else None,
-            "font_size": self.font_size,
+            "fallback_font": str(self.fallback_font_path) if self.fallback_font_path else None,
+            "font_size": self.phrase_font_size if self.mode == "phrase" else self.font_size,
         }
 
-    def _text_bbox(
-        self,
-        draw: ImageDraw.ImageDraw,
-        text: str,
-        font: ImageFont.FreeTypeFont | ImageFont.ImageFont,
-    ) -> tuple[int, int, int, int]:
-        return draw.textbbox(
-            (0, 0),
+    # ------------------------------------------------------- measure and mask
+
+    def _measurer(self, bold: bool, size: int) -> Callable[[str], float]:
+        if self.backend == "harfbuzz":
+            return self._hb_renderer(bold, size).advance
+        font = self._pil_font(bold, size)
+        scratch = ImageDraw.Draw(Image.new("L", (1, 1)))
+
+        def measure(text: str) -> float:
+            bbox = scratch.textbbox((0, 0), text, font=font, language="my", direction="ltr")
+            return float(bbox[2] - bbox[0])
+
+        return measure
+
+    def _wrap(self, text: str, measure: Callable[[str], float], max_width: int) -> list[str]:
+        tokens: list[str] = []
+        for word in text.split():
+            if measure(word) <= max_width:
+                tokens.append(word)
+                continue
+            current = ""
+            for character in word:
+                candidate = current + character
+                if current and measure(candidate) > max_width:
+                    tokens.append(current)
+                    current = character
+                else:
+                    current = candidate
+            if current:
+                tokens.append(current)
+        if not tokens:
+            return [text]
+        lines: list[str] = []
+        current = ""
+        for token in tokens:
+            candidate = f"{current} {token}".strip()
+            if current and measure(candidate) > max_width:
+                lines.append(current)
+                current = token
+            else:
+                current = candidate
+        if current:
+            lines.append(current)
+        return lines
+
+    def _text_mask(self, lines: list[str], bold: bool, size: int, spacing: int) -> Image.Image:
+        if self.backend == "harfbuzz":
+            return self._hb_renderer(bold, size).render_lines(lines, spacing)
+        font = self._pil_font(bold, size)
+        text = "\n".join(lines)
+        scratch = ImageDraw.Draw(Image.new("L", (1, 1)))
+        bbox = scratch.multiline_textbbox(
+            (0, 0), text, font=font, spacing=spacing, align="center", language="my", direction="ltr"
+        )
+        width = max(1, bbox[2] - bbox[0])
+        height = max(1, bbox[3] - bbox[1])
+        mask = Image.new("L", (width, height), 0)
+        ImageDraw.Draw(mask).multiline_text(
+            (-bbox[0], -bbox[1]),
             text,
             font=font,
+            fill=255,
+            spacing=spacing,
+            align="center",
             language="my",
             direction="ltr",
         )
+        return mask
 
-    def _text_width(
-        self,
-        draw: ImageDraw.ImageDraw,
-        text: str,
-        font: ImageFont.FreeTypeFont | ImageFont.ImageFont,
-    ) -> int:
-        bbox = self._text_bbox(draw, text, font)
-        return bbox[2] - bbox[0]
+    @staticmethod
+    def _styled_text(
+        mask: Image.Image,
+        fill: tuple[int, int, int, int],
+        stroke: int,
+        shadow_offset: int,
+        shadow_alpha: float = 0.45,
+    ) -> Image.Image:
+        """Return an RGBA image of outlined text, padded so the outline is not cut."""
+        pad = stroke + shadow_offset + 2
+        width, height = mask.size
+        padded = Image.new("L", (width + pad * 2, height + pad * 2), 0)
+        padded.paste(mask, (pad, pad))
+        result = Image.new("RGBA", padded.size, (0, 0, 0, 0))
+        if stroke > 0:
+            stroke_mask = padded.filter(ImageFilter.MaxFilter(stroke * 2 + 1))
+            if shadow_offset > 0:
+                shadow = Image.new("RGBA", padded.size, (0, 0, 0, 0))
+                shadow_layer = Image.new("RGBA", padded.size, (0, 0, 0, 255))
+                shadow_layer.putalpha(stroke_mask.point(lambda value: int(value * shadow_alpha)))
+                shadow.alpha_composite(shadow_layer, (shadow_offset, shadow_offset))
+                result.alpha_composite(shadow)
+            stroke_layer = Image.new("RGBA", padded.size, (0, 0, 0, 255))
+            stroke_layer.putalpha(stroke_mask.point(lambda value: min(255, int(value * 1.6))))
+            result.alpha_composite(stroke_layer)
+        text_layer = Image.new("RGBA", padded.size, fill[:3] + (255,))
+        text_layer.putalpha(padded.point(lambda value: int(value * fill[3] / 255)))
+        result.alpha_composite(text_layer)
+        return result
 
-    def _split_long_token(
-        self,
-        draw: ImageDraw.ImageDraw,
-        token: str,
-        font: ImageFont.FreeTypeFont | ImageFont.ImageFont,
-    ) -> list[str]:
-        chunks: list[str] = []
-        current = ""
-        for character in token:
-            candidate = current + character
-            if current and self._text_width(draw, candidate, font) > self.max_width:
-                chunks.append(current)
-                current = character
-            else:
-                current = candidate
-        if current:
-            chunks.append(current)
-        return chunks
+    @staticmethod
+    def _with_opacity(image: Image.Image, opacity: float) -> Image.Image:
+        if opacity >= 0.999:
+            return image
+        alpha = image.getchannel("A").point(lambda value: int(value * opacity))
+        faded = image.copy()
+        faded.putalpha(alpha)
+        return faded
 
-    def _wrap_text(
-        self,
-        draw: ImageDraw.ImageDraw,
-        text: str,
-        font: ImageFont.FreeTypeFont | ImageFont.ImageFont,
-    ) -> list[str]:
-        tokens: list[str] = []
-        for word in text.split():
-            if self._text_width(draw, word, font) <= self.max_width:
-                tokens.append(word)
-            else:
-                tokens.extend(self._split_long_token(draw, word, font))
-        if not tokens:
-            return [text]
+    # ----------------------------------------------------------- phrase mode
 
-        lines: list[str] = []
-        current = ""
-        for token in tokens:
-            candidate = f"{current} {token}".strip()
-            if current and self._text_width(draw, candidate, font) > self.max_width:
-                lines.append(current)
-                current = token
-            else:
-                current = candidate
-        if current:
-            lines.append(current)
-        return lines
+    def _voice_span(self, cue: dict[str, Any]) -> tuple[float, float]:
+        start = float(cue.get("start", 0.0))
+        end = float(cue.get("end", start + 1.0))
+        best: dict[str, Any] | None = None
+        best_gap = config.PHRASE_VOICE_MATCH
+        for voice in self.voice_cues:
+            gap = abs(float(voice.get("start", -99.0)) - start)
+            if gap <= best_gap:
+                best, best_gap = voice, gap
+        if best is None:
+            return start, end
+        voice_start = max(start, float(best.get("start", start)))
+        voice_end = min(end, voice_start + float(best.get("duration", end - voice_start)))
+        if voice_end - voice_start < 0.3:
+            return start, end
+        return voice_start, voice_end
 
-    def _split_long_token_hb(self, token: str, renderer: HarfBuzzLineRenderer) -> list[str]:
-        chunks: list[str] = []
-        current = ""
-        for character in token:
-            candidate = current + character
-            if current and renderer.advance(candidate) > self.max_width:
-                chunks.append(current)
-                current = character
-            else:
-                current = candidate
-        if current:
-            chunks.append(current)
-        return chunks
+    @staticmethod
+    def _is_impact(token: str, impact: str) -> bool:
+        if not impact:
+            return False
+        impact = impact.strip()
+        return impact in token or (len(token) >= 3 and token in impact)
 
-    def _wrap_text_hb(self, text: str, renderer: HarfBuzzLineRenderer) -> list[str]:
-        tokens: list[str] = []
-        for word in text.split():
-            if renderer.advance(word) <= self.max_width:
-                tokens.append(word)
-            else:
-                tokens.extend(self._split_long_token_hb(word, renderer))
-        if not tokens:
-            return [text]
+    def _build_phrases(self) -> list[Phrase]:
+        phrases: list[Phrase] = []
+        for cue in self.subtitles:
+            text = normalize_text(str(cue.get("text", "")))
+            raw_tokens = text.split()
+            tokens: list[str] = []
+            for token in raw_tokens:
+                if tokens and len(token) <= 2:
+                    tokens[-1] = f"{tokens[-1]} {token}"
+                else:
+                    tokens.append(token)
+            if not tokens:
+                continue
+            cue_start = float(cue.get("start", 0.0))
+            cue_end = float(cue.get("end", cue_start + 1.0))
+            speak_start, speak_end = self._voice_span(cue)
+            weights = [len(token) + 3 for token in tokens]
+            total = float(sum(weights))
+            impact = normalize_text(str(cue.get("impact", cue.get("impact_word", "")) or ""))
+            cursor = speak_start
+            for index, (token, weight) in enumerate(zip(tokens, weights)):
+                start = cue_start if index == 0 else cursor
+                cursor += (speak_end - speak_start) * weight / total
+                end = cue_end if index == len(tokens) - 1 else cursor
+                phrases.append(Phrase(start, end, token, self._is_impact(token, impact), cue_end))
+        return phrases
 
-        lines: list[str] = []
-        current = ""
-        for token in tokens:
-            candidate = f"{current} {token}".strip()
-            if current and renderer.advance(candidate) > self.max_width:
-                lines.append(current)
-                current = token
-            else:
-                current = candidate
-        if current:
-            lines.append(current)
-        return lines
+    def _phrase_image(self, phrase: Phrase) -> Image.Image:
+        key = (phrase.text, phrase.impact)
+        if key not in self._phrase_cache:
+            size = self.phrase_font_size
+            if phrase.impact:
+                size = int(round(size * config.PHRASE_IMPACT_SCALE))
+            # Shrink a long phrase to fit on one line: breaking a Burmese word
+            # between characters would split a syllable.
+            natural = self._measurer(True, size)(phrase.text)
+            if natural > self.phrase_max_width:
+                size = max(12, int(size * self.phrase_max_width / natural * 0.98))
+            measure = self._measurer(True, size)
+            lines = self._wrap(phrase.text, measure, self.phrase_max_width)
+            mask = self._text_mask(lines, True, size, self.line_spacing)
+            fill = config.PHRASE_IMPACT_COLOR if phrase.impact else config.SUBTITLE_TEXT_COLOR
+            self._phrase_cache[key] = self._styled_text(
+                mask,
+                tuple(fill),
+                self.phrase_stroke_width,
+                max(2, int(round(size * 0.06))),
+                shadow_alpha=0.55,
+            )
+        return self._phrase_cache[key]
+
+    def _render_phrase(self, frame: Image.Image, timestamp: float) -> Image.Image:
+        phrase = next((item for item in self.phrases if item.start <= timestamp < item.end), None)
+        if phrase is None:
+            return frame
+        fade_out = min(1.0, max(0.0, (phrase.cue_end - timestamp) / 0.12))
+        if fade_out <= 0.001:
+            return frame
+        image = self._phrase_image(phrase)
+        progress = (timestamp - phrase.start) / max(1e-6, config.PHRASE_POP_SECONDS)
+        if progress < 1.0:
+            scale = 0.78 + 0.22 * _ease_out_back(progress)
+            new_size = (max(1, int(image.width * scale)), max(1, int(image.height * scale)))
+            image = image.resize(new_size, Image.Resampling.BILINEAR)
+            fade_out *= min(1.0, 0.35 + progress)
+        image = self._with_opacity(image, fade_out)
+        x = int(round(self.width / 2.0 - image.width / 2.0))
+        y = int(round(self.height * config.PHRASE_CENTER_Y - image.height / 2.0))
+        y = max(self.safe_side, min(self.height - self.bottom_padding - image.height, y))
+        base = frame.convert("RGBA")
+        base.alpha_composite(image, (max(0, x), y))
+        return base.convert("RGB")
+
+    # --------------------------------------------------------- sentence mode
 
     def _active_cue(self, timestamp: float) -> dict[str, Any] | None:
         for cue in self.subtitles:
@@ -355,44 +544,6 @@ class SubtitleEngine:
         fade_out = 1.0 if fade <= 0.0 else min(1.0, (end - timestamp) / fade)
         return max(0.0, min(fade_in, fade_out))
 
-    def _draw_pill(
-        self,
-        draw: ImageDraw.ImageDraw,
-        pill_left: float,
-        pill_top: float,
-        pill_width: float,
-        pill_height: float,
-        opacity: float,
-    ) -> None:
-        shadow_offset = max(2, int(round(self.font_size * 0.07)))
-        shadow_alpha = int(config.SUBTITLE_SHADOW_COLOR[3] * opacity)
-        pill_alpha = int(config.SUBTITLE_PILL_COLOR[3] * opacity)
-        draw.rounded_rectangle(
-            (
-                pill_left + shadow_offset,
-                pill_top + shadow_offset,
-                pill_left + pill_width + shadow_offset,
-                pill_top + pill_height + shadow_offset,
-            ),
-            radius=self.pill_radius,
-            fill=(0, 0, 0, max(0, int(shadow_alpha * 0.65))),
-        )
-        draw.rounded_rectangle(
-            (pill_left, pill_top, pill_left + pill_width, pill_top + pill_height),
-            radius=self.pill_radius,
-            fill=(*config.SUBTITLE_PILL_COLOR[:3], pill_alpha),
-        )
-        draw.line(
-            (
-                pill_left + self.pill_radius,
-                pill_top,
-                pill_left + pill_width - self.pill_radius,
-                pill_top,
-            ),
-            fill=(*config.SUBTITLE_TEXT_COLOR[:3], max(0, int(65 * opacity))),
-            width=max(1, int(round(self.scale * 2))),
-        )
-
     def _draw_subtitle_band(self, draw: ImageDraw.ImageDraw, opacity: float) -> None:
         top = int(self.height * 0.76)
         span = max(1, self.height - top)
@@ -402,140 +553,53 @@ class SubtitleEngine:
             if alpha > 0:
                 draw.line((0, y, self.width, y), fill=(0, 0, 0, alpha))
 
-    def _render_harfbuzz(
-        self,
-        frame: Image.Image,
-        cue: dict[str, Any],
-        opacity: float,
-    ) -> Image.Image:
-        style = str(cue.get("style", "default")).lower()
-        renderer = self.hb_bold_renderer if style in {"bold", "title"} else self.hb_renderer
-        if renderer is None:
-            return frame
-        lines = self._wrap_text_hb(str(cue["text"]), renderer)
-        mask = renderer.render_lines(lines, self.line_spacing)
-        text_width, text_height = mask.size
-        if text_width <= 1 or text_height <= 1:
-            return frame
-        center_x = self.width / 2.0
-        overlay = Image.new("RGBA", frame.size, (0, 0, 0, 0))
-        draw = ImageDraw.Draw(overlay)
-        if not self.pill_enabled:
-            self._draw_subtitle_band(draw, opacity)
-        if self.pill_enabled:
-            pad_x = max(12, int(round(self.font_size * 0.48)))
-            pad_y = max(8, int(round(self.font_size * 0.34)))
-            pill_width = min(self.width - 2 * self.safe_side, text_width + pad_x * 2)
-            pill_height = text_height + pad_y * 2
-            pill_bottom = self.height - self.bottom_padding
-            pill_top = max(self.safe_side, pill_bottom - pill_height)
-            pill_left = center_x - pill_width / 2.0
-            self._draw_pill(draw, pill_left, pill_top, pill_width, pill_height, opacity)
-            text_x = int(round(center_x - text_width / 2.0))
-            text_y = int(round(pill_top + pad_y))
-            shadow_offset = max(2, int(round(self.font_size * 0.07)))
-            shadow_alpha_mask = mask.point(lambda value: int(value * opacity * 0.55))
-            shadow_layer = Image.new("RGBA", mask.size, (0, 0, 0, 255))
-            shadow_layer.putalpha(shadow_alpha_mask)
-            overlay.alpha_composite(shadow_layer, (text_x + shadow_offset, text_y + shadow_offset))
-        else:
-            text_x = int(round(center_x - text_width / 2.0))
-            text_y = int(round(self.height - self.bottom_padding - text_height))
-            shadow_offset = max(2, int(round(self.font_size * 0.07)))
-            shadow_alpha_mask = mask.point(lambda value: int(value * opacity * 0.45))
-            shadow_layer = Image.new("RGBA", mask.size, (0, 0, 0, 255))
-            shadow_layer.putalpha(shadow_alpha_mask)
-            overlay.alpha_composite(shadow_layer, (text_x + shadow_offset, text_y + shadow_offset))
-            stroke_size = self.stroke_width * 2 + 1
-            stroke_mask = mask.filter(ImageFilter.MaxFilter(stroke_size))
-            stroke_alpha = stroke_mask.point(lambda value: int(value * opacity))
-            stroke_layer = Image.new("RGBA", mask.size, (0, 0, 0, 255))
-            stroke_layer.putalpha(stroke_alpha)
-            overlay.alpha_composite(stroke_layer, (text_x, text_y))
-
-        alpha_mask = mask.point(lambda value: int(value * opacity))
-        text_layer = Image.new("RGBA", mask.size, (*config.SUBTITLE_TEXT_COLOR[:3], 255))
-        text_layer.putalpha(alpha_mask)
-        overlay.alpha_composite(text_layer, (text_x, text_y))
-        return Image.alpha_composite(frame.convert("RGBA"), overlay).convert("RGB")
-
-    def render(self, frame: Image.Image, timestamp: float) -> Image.Image:
-        """Composite the active subtitle onto a frame."""
+    def _render_sentence(self, frame: Image.Image, timestamp: float) -> Image.Image:
         cue = self._active_cue(timestamp)
         if cue is None:
             return frame
         opacity = self._opacity(cue, timestamp)
         if opacity <= 0.001:
             return frame
-        if self.backend == "harfbuzz":
-            return self._render_harfbuzz(frame, cue, opacity)
-
-        style = str(cue.get("style", "default")).lower()
-        font = self.bold_font if style in {"bold", "title"} else self.font
+        bold = str(cue.get("style", "default")).lower() in {"bold", "title"}
+        text = normalize_text(str(cue["text"]))
+        lines = self._wrap(text, self._measurer(bold, self.font_size), self.max_width)
+        mask = self._text_mask(lines, bold, self.font_size, self.line_spacing)
+        if mask.width <= 1 or mask.height <= 1:
+            return frame
         overlay = Image.new("RGBA", frame.size, (0, 0, 0, 0))
         draw = ImageDraw.Draw(overlay)
-        if not self.pill_enabled:
-            self._draw_subtitle_band(draw, opacity)
-        lines = self._wrap_text(draw, str(cue["text"]), font)
-        display_text = "\n".join(lines)
-        text_bbox = draw.multiline_textbbox(
-            (0, 0),
-            display_text,
-            font=font,
-            spacing=self.line_spacing,
-            align="center",
-            language="my",
-            direction="ltr",
+        stroke = 0 if self.pill_enabled else self.stroke_width
+        text_image = self._styled_text(
+            mask, config.SUBTITLE_TEXT_COLOR, stroke, max(2, int(round(self.font_size * 0.07)))
         )
-        text_width = text_bbox[2] - text_bbox[0]
-        text_height = text_bbox[3] - text_bbox[1]
-        center_x = self.width / 2.0
+        pad = (text_image.width - mask.width) // 2
+        text_x = int(round(self.width / 2.0 - mask.width / 2.0))
+        text_y = int(round(self.height - self.bottom_padding - mask.height))
         if self.pill_enabled:
             pad_x = max(12, int(round(self.font_size * 0.48)))
             pad_y = max(8, int(round(self.font_size * 0.34)))
-            pill_width = min(self.width - 2 * self.safe_side, text_width + pad_x * 2)
-            pill_height = text_height + pad_y * 2
-            pill_bottom = self.height - self.bottom_padding
-            pill_top = max(self.safe_side, pill_bottom - pill_height)
-            pill_left = center_x - pill_width / 2.0
-            self._draw_pill(draw, pill_left, pill_top, pill_width, pill_height, opacity)
-            shadow_offset = max(2, int(round(self.font_size * 0.07)))
-            shadow_alpha = int(config.SUBTITLE_SHADOW_COLOR[3] * opacity)
-            text_x = center_x - (text_bbox[0] + text_bbox[2]) / 2.0
-            text_y = pill_top + pad_y - text_bbox[1]
-            draw.multiline_text(
-                (text_x, text_y + shadow_offset),
-                display_text,
-                font=font,
-                fill=(0, 0, 0, shadow_alpha),
-                spacing=self.line_spacing,
-                align="center",
-                language="my",
-                direction="ltr",
+            pill_width = min(self.width - 2 * self.safe_side, mask.width + pad_x * 2)
+            pill_height = mask.height + pad_y * 2
+            pill_top = max(self.safe_side, self.height - self.bottom_padding - pill_height)
+            pill_left = self.width / 2.0 - pill_width / 2.0
+            draw.rounded_rectangle(
+                (pill_left, pill_top, pill_left + pill_width, pill_top + pill_height),
+                radius=self.pill_radius,
+                fill=(*config.SUBTITLE_PILL_COLOR[:3], int(config.SUBTITLE_PILL_COLOR[3] * opacity)),
             )
-            draw.multiline_text(
-                (text_x, text_y),
-                display_text,
-                font=font,
-                fill=(*config.SUBTITLE_TEXT_COLOR[:3], int(255 * opacity)),
-                spacing=self.line_spacing,
-                align="center",
-                language="my",
-                direction="ltr",
-            )
+            text_y = int(round(pill_top + pad_y))
         else:
-            text_x = center_x - (text_bbox[0] + text_bbox[2]) / 2.0
-            text_y = self.height - self.bottom_padding - text_height - text_bbox[1]
-            draw.multiline_text(
-                (text_x, text_y),
-                display_text,
-                font=font,
-                fill=(*config.SUBTITLE_TEXT_COLOR[:3], int(255 * opacity)),
-                stroke_width=self.stroke_width,
-                stroke_fill=(0, 0, 0, int(235 * opacity)),
-                spacing=self.line_spacing,
-                align="center",
-                language="my",
-                direction="ltr",
-            )
+            self._draw_subtitle_band(draw, opacity)
+        overlay.alpha_composite(self._with_opacity(text_image, opacity), (max(0, text_x - pad), max(0, text_y - pad)))
         return Image.alpha_composite(frame.convert("RGBA"), overlay).convert("RGB")
+
+    # ---------------------------------------------------------------- public
+
+    def render(self, frame: Image.Image, timestamp: float) -> Image.Image:
+        """Composite the active subtitle onto a frame."""
+        if self.mode == "phrase":
+            return self._render_phrase(frame, timestamp)
+        return self._render_sentence(frame, timestamp)
+
+
+__all__ = ["SubtitleEngine", "HarfBuzzLineRenderer", "normalize_text"]

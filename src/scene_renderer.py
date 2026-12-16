@@ -124,7 +124,64 @@ class SceneRenderer:
         scene = self.scenes[-1]
         return scene, min(float(scene["duration"]), max(0.0, timestamp - float(scene["start"])))
 
+    def _shot_at(self, scene: dict[str, Any], local_time: float) -> tuple[dict[str, Any], float, float, int]:
+        """Return ``(shot, time_in_shot, shot_duration, shot_index)`` for a scene with shots."""
+        shots = scene["shots"]
+        cursor = 0.0
+        for index, shot in enumerate(shots):
+            is_last = index == len(shots) - 1
+            duration = float(scene["duration"]) - cursor if is_last else max(0.1, float(shot.get("duration", 2.0)))
+            if local_time < cursor + duration or is_last:
+                return shot, max(0.0, local_time - cursor), max(0.1, duration), index
+            cursor += duration
+        return shots[-1], 0.0, 1.0, len(shots) - 1
+
+    def _shot_camera(self, scene: dict[str, Any], local_time: float) -> CameraState:
+        """Camera for a short shot that frames a subject.
+
+        Shot keys (positions are 0..1 in world space):
+          focus      [x, y]   point to frame, e.g. a character's face
+          screen_y   0..1     where the focus lands vertically (default 0.42,
+                              which keeps faces above the captions)
+          zoom       z or [start, end]
+          drift      [dx, dy] world-space movement over the shot
+          punch      true     quick zoom kick at the cut
+          shake      0..0.03  camera shake strength
+          easing     name     see ``ease``
+        """
+        shot, shot_time, shot_duration, shot_index = self._shot_at(scene, local_time)
+        amount = ease(shot_time / shot_duration, str(shot.get("easing", "ease_out")))
+        zoom_value = shot.get("zoom", 1.0)
+        if isinstance(zoom_value, (list, tuple)):
+            zoom = float(zoom_value[0]) + (float(zoom_value[-1]) - float(zoom_value[0])) * amount
+        else:
+            zoom = float(zoom_value)
+        if shot.get("punch"):
+            zoom *= 1.0 + 0.07 * math.exp(-shot_time / 0.10)
+        zoom = max(1.0, zoom)
+        focus = shot.get("focus", [0.5, 0.5])
+        drift = shot.get("drift", [0.0, 0.0])
+        focus_x = float(focus[0]) + float(drift[0]) * amount
+        focus_y = float(focus[1]) + float(drift[1]) * amount
+        screen_x = float(shot.get("screen_x", 0.5))
+        screen_y = float(shot.get("screen_y", 0.42))
+        span = 1.0 / (self.world_scale * zoom)
+        center_x = focus_x - (screen_x - 0.5) * span
+        center_y = focus_y - (screen_y - 0.5) * span
+        half = span / 2.0
+        center_x = min(1.0 - half, max(half, center_x))
+        center_y = min(1.0 - half, max(half, center_y))
+        shake = float(shot.get("shake", 0.0))
+        if shake > 0.0:
+            decay = math.exp(-shot_time * float(shot.get("shake_decay", 2.5)))
+            seed = shot_index * 1.7 + int(scene.get("seed", 0)) * 0.13
+            center_x += span * shake * decay * math.sin(shot_time * 47.0 + seed)
+            center_y += span * shake * decay * math.sin(shot_time * 39.0 + seed * 2.3)
+        return CameraState(center_x, center_y, zoom, float(shot.get("orbit", 0.0)), 0.0)
+
     def _camera_state(self, scene: dict[str, Any], local_time: float) -> CameraState:
+        if scene.get("shots"):
+            return self._shot_camera(scene, local_time)
         camera = scene.get("camera", {}) or {}
         keyframes = sorted(camera.get("keyframes", []) or [], key=lambda item: float(item.get("t", 0.0)))
         if not keyframes:
@@ -1471,6 +1528,1182 @@ class SceneRenderer:
             outline=outline,
         )
 
+    def _draw_silhouette(
+        self,
+        draw: ImageDraw.ImageDraw,
+        center_x: float,
+        base_y: float,
+        figure_height: float,
+        color: tuple[int, int, int],
+    ) -> None:
+        ink = mix_color(color, (0, 0, 0), 0.42)
+        outline = max(1, int(figure_height * 0.020))
+        head_radius = figure_height * 0.13
+        head_y = base_y - figure_height * 0.86
+        draw.ellipse(
+            (
+                center_x - head_radius,
+                head_y - head_radius,
+                center_x + head_radius,
+                head_y + head_radius,
+            ),
+            fill=color,
+            outline=ink,
+            width=outline,
+        )
+        draw.polygon(
+            [
+                (center_x - head_radius * 1.55, base_y - figure_height * 0.62),
+                (center_x + head_radius * 1.55, base_y - figure_height * 0.62),
+                (center_x + head_radius * 1.85, base_y - figure_height * 0.18),
+                (center_x - head_radius * 1.85, base_y - figure_height * 0.18),
+            ],
+            fill=color,
+            outline=ink,
+            width=outline,
+        )
+        for side in (-1, 1):
+            draw.line(
+                (
+                    center_x + side * head_radius * 0.55,
+                    base_y - figure_height * 0.18,
+                    center_x + side * head_radius * 0.80,
+                    base_y,
+                ),
+                fill=color,
+                width=max(2, int(figure_height * 0.075)),
+            )
+        spear_x = center_x + head_radius * 2.55
+        draw.line(
+            (spear_x, base_y, spear_x, base_y - figure_height * 1.12),
+            fill=ink,
+            width=max(2, int(figure_height * 0.030)),
+        )
+        draw.polygon(
+            [
+                (spear_x, base_y - figure_height * 1.18),
+                (spear_x - figure_height * 0.035, base_y - figure_height * 1.06),
+                (spear_x + figure_height * 0.035, base_y - figure_height * 1.06),
+            ],
+            fill=mix_color(color, (255, 255, 255), 0.20),
+            outline=ink,
+        )
+
+    def _draw_thread_ball(
+        self,
+        draw: ImageDraw.ImageDraw,
+        center_x: float,
+        base_y: float,
+        radius: float,
+        thread: tuple[int, int, int],
+        iron: tuple[int, int, int],
+    ) -> None:
+        ink = (26, 22, 20)
+        outline = max(2, int(radius * 0.065))
+        draw.ellipse(
+            (
+                center_x - radius * 0.94,
+                base_y - radius * 0.10,
+                center_x + radius * 0.94,
+                base_y + radius * 0.18,
+            ),
+            fill=mix_color(iron, (0, 0, 0), 0.55),
+        )
+        draw.ellipse(
+            (
+                center_x - radius,
+                base_y - radius,
+                center_x + radius,
+                base_y + radius,
+            ),
+            fill=iron,
+            outline=ink,
+            width=outline,
+        )
+        draw.ellipse(
+            (
+                center_x - radius * 0.62,
+                base_y - radius * 0.62,
+                center_x - radius * 0.10,
+                base_y - radius * 0.10,
+            ),
+            fill=mix_color(iron, (255, 255, 255), 0.35),
+        )
+        for index in range(5):
+            inset = radius * (0.12 + index * 0.12)
+            draw.arc(
+                (
+                    center_x - radius + inset,
+                    base_y - radius + inset * 0.35,
+                    center_x + radius - inset,
+                    base_y + radius - inset * 0.35,
+                ),
+                198,
+                342,
+                fill=thread,
+                width=max(2, int(radius * 0.055)),
+            )
+        for index in range(3):
+            inset = radius * (0.34 + index * 0.16)
+            draw.arc(
+                (
+                    center_x - radius * 0.72 + inset * 0.20,
+                    base_y - radius + inset * 0.30,
+                    center_x + radius * 0.72 - inset * 0.20,
+                    base_y + radius - inset * 0.30,
+                ),
+                82,
+                278,
+                fill=thread,
+                width=max(2, int(radius * 0.050)),
+            )
+        draw.ellipse(
+            (
+                center_x - radius * 0.12,
+                base_y - radius * 0.92,
+                center_x + radius * 0.12,
+                base_y - radius * 0.68,
+            ),
+            fill=thread,
+            outline=ink,
+            width=max(1, outline // 2),
+        )
+
+    def _draw_campfire(
+        self,
+        draw: ImageDraw.ImageDraw,
+        center_x: float,
+        base_y: float,
+        size: float,
+    ) -> None:
+        ink = (38, 24, 18)
+        draw.ellipse(
+            (
+                center_x - size * 0.72,
+                base_y - size * 0.16,
+                center_x + size * 0.72,
+                base_y + size * 0.18,
+            ),
+            fill=mix_color((214, 104, 42), (0, 0, 0), 0.45),
+        )
+        for side in (-1, 1):
+            draw.line(
+                (
+                    center_x + side * size * 0.55,
+                    base_y - size * 0.05,
+                    center_x - side * size * 0.30,
+                    base_y - size * 0.30,
+                ),
+                fill=ink,
+                width=max(3, int(size * 0.12)),
+            )
+        flames = (
+            ((-0.28, 0.02), (-0.02, -0.92), (0.24, 0.02)),
+            ((-0.10, 0.02), (0.10, -1.20), (0.38, 0.02)),
+            ((-0.48, 0.02), (-0.22, -0.70), (0.06, 0.02)),
+        )
+        for index, flame in enumerate(flames):
+            points = [
+                (center_x + point[0] * size, base_y + point[1] * size)
+                for point in flame
+            ]
+            color = mix_color((255, 196, 72), (255, 88, 34), 0.20 + index * 0.18)
+            draw.polygon(points, fill=color, outline=ink, width=max(1, int(size * 0.035)))
+        for index in range(6):
+            spark_x = center_x + size * (-0.45 + index * 0.18)
+            spark_y = base_y - size * (0.85 + (index % 3) * 0.16)
+            draw.ellipse(
+                (
+                    spark_x - size * 0.035,
+                    spark_y - size * 0.035,
+                    spark_x + size * 0.035,
+                    spark_y + size * 0.035,
+                ),
+                fill=(255, 224, 132),
+            )
+
+    def _draw_tent(
+        self,
+        draw: ImageDraw.ImageDraw,
+        center_x: float,
+        base_y: float,
+        tent_width: float,
+        tent_height: float,
+        fabric: tuple[int, int, int],
+        accent: tuple[int, int, int],
+    ) -> None:
+        ink = mix_color(fabric, (0, 0, 0), 0.55)
+        outline = max(2, int(tent_width * 0.030))
+        draw.polygon(
+            [
+                (center_x - tent_width * 0.56, base_y),
+                (center_x, base_y - tent_height),
+                (center_x + tent_width * 0.56, base_y),
+            ],
+            fill=fabric,
+            outline=ink,
+            width=outline,
+        )
+        draw.polygon(
+            [
+                (center_x - tent_width * 0.17, base_y),
+                (center_x, base_y - tent_height * 0.58),
+                (center_x + tent_width * 0.17, base_y),
+            ],
+            fill=mix_color(fabric, (0, 0, 0), 0.46),
+            outline=ink,
+            width=max(2, outline // 2),
+        )
+        draw.line(
+            (
+                center_x,
+                base_y - tent_height,
+                center_x,
+                base_y - tent_height * 0.60,
+            ),
+            fill=accent,
+            width=max(1, outline // 2),
+        )
+        for side in (-1, 1):
+            draw.line(
+                (
+                    center_x + side * tent_width * 0.52,
+                    base_y - tent_height * 0.06,
+                    center_x + side * tent_width * 0.70,
+                    base_y,
+                ),
+                fill=ink,
+                width=max(1, outline // 2),
+            )
+
+    def _draw_powder_keg(
+        self,
+        draw: ImageDraw.ImageDraw,
+        center_x: float,
+        base_y: float,
+        keg_width: float,
+        keg_height: float,
+        wood: tuple[int, int, int],
+        metal: tuple[int, int, int],
+    ) -> None:
+        ink = (26, 22, 20)
+        outline = max(2, int(keg_width * 0.055))
+        draw.rounded_rectangle(
+            (
+                center_x - keg_width * 0.50,
+                base_y - keg_height,
+                center_x + keg_width * 0.50,
+                base_y,
+            ),
+            radius=keg_width * 0.10,
+            fill=wood,
+            outline=ink,
+            width=outline,
+        )
+        for amount in (0.18, 0.50, 0.82):
+            band_y = base_y - keg_height * amount
+            draw.line(
+                (
+                    center_x - keg_width * 0.50,
+                    band_y,
+                    center_x + keg_width * 0.50,
+                    band_y,
+                ),
+                fill=metal,
+                width=max(2, int(keg_width * 0.055)),
+            )
+        draw.ellipse(
+            (
+                center_x - keg_width * 0.18,
+                base_y - keg_height - keg_width * 0.05,
+                center_x + keg_width * 0.18,
+                base_y - keg_height + keg_width * 0.10,
+            ),
+            fill=mix_color(wood, (255, 255, 255), 0.16),
+            outline=ink,
+            width=max(1, outline // 2),
+        )
+        fuse_end = (center_x + keg_width * 0.44, base_y - keg_height * 0.94)
+        draw.line(
+            (
+                center_x + keg_width * 0.16,
+                base_y - keg_height * 0.96,
+                fuse_end[0],
+                fuse_end[1],
+            ),
+            fill=(214, 180, 110),
+            width=max(2, int(keg_width * 0.035)),
+        )
+        draw.ellipse(
+            (
+                fuse_end[0] - keg_width * 0.055,
+                fuse_end[1] - keg_width * 0.055,
+                fuse_end[0] + keg_width * 0.055,
+                fuse_end[1] + keg_width * 0.055,
+            ),
+            fill=(255, 226, 92),
+            outline=(255, 104, 32),
+            width=max(1, int(keg_width * 0.020)),
+        )
+
+    def _draw_coffee_cup(
+        self,
+        draw: ImageDraw.ImageDraw,
+        center_x: float,
+        base_y: float,
+        cup_width: float,
+        cup_height: float,
+        cup: tuple[int, int, int],
+        steam: tuple[int, int, int],
+    ) -> None:
+        ink = (26, 22, 20)
+        outline = max(2, int(cup_width * 0.10))
+        draw.rounded_rectangle(
+            (
+                center_x - cup_width * 0.50,
+                base_y - cup_height,
+                center_x + cup_width * 0.50,
+                base_y,
+            ),
+            radius=cup_width * 0.12,
+            fill=cup,
+            outline=ink,
+            width=outline,
+        )
+        draw.arc(
+            (
+                center_x + cup_width * 0.40,
+                base_y - cup_height * 0.78,
+                center_x + cup_width * 0.90,
+                base_y - cup_height * 0.20,
+            ),
+            270,
+            90,
+            fill=ink,
+            width=max(2, outline),
+        )
+        for index, offset in enumerate((-0.18, 0.0, 0.18)):
+            steam_x = center_x + cup_width * offset
+            top_y = base_y - cup_height * (1.15 + index * 0.10)
+            draw.arc(
+                (
+                    steam_x - cup_width * 0.12,
+                    top_y,
+                    steam_x + cup_width * 0.12,
+                    top_y + cup_height * 0.38,
+                ),
+                200,
+                340,
+                fill=steam,
+                width=max(1, int(cup_width * 0.045)),
+            )
+
+    def _draw_city_gate(self, scene: dict[str, Any]) -> Image.Image:
+        palette = self._palette(scene)
+        width, height = self.world_size
+        seed = int(scene.get("seed", 51))
+        image = self._gradient_base(palette)
+        image = self._draw_stars(image, seed, coverage=0.22)
+        image = self._add_glow(
+            image,
+            (width * 0.72, height * 0.26),
+            width * 0.22,
+            palette["accent"],
+            strength=0.55,
+        )
+        draw = ImageDraw.Draw(image)
+        sun_radius = width * 0.045
+        draw.ellipse(
+            (
+                width * 0.72 - sun_radius,
+                height * 0.26 - sun_radius,
+                width * 0.72 + sun_radius,
+                height * 0.26 + sun_radius,
+            ),
+            fill=mix_color(palette["accent"], (255, 255, 255), 0.30),
+        )
+        image = self._draw_clouds(
+            image,
+            seed,
+            height * 0.33,
+            mix_color(palette["horizon"], (255, 255, 255), 0.32),
+        )
+        image = self._draw_mountains(
+            image,
+            seed + 1,
+            height * 0.54,
+            height * 0.090,
+            mix_color(palette["sky_mid"], palette["ground"], 0.52),
+            mix_color(palette["horizon"], palette["accent"], 0.28),
+        )
+        image = self._draw_mountains(
+            image,
+            seed + 2,
+            height * 0.60,
+            height * 0.070,
+            mix_color(palette["ground"], palette["mid"], 0.56),
+            mix_color(palette["accent"], palette["mid"], 0.36),
+        )
+        draw = ImageDraw.Draw(image)
+        horizon_y = height * 0.62
+        draw.rectangle(
+            (0, horizon_y, width, height),
+            fill=mix_color(palette["ground"], palette["mid"], 0.28),
+        )
+        draw.polygon(
+            [
+                (width * 0.44, horizon_y),
+                (width * 0.56, horizon_y),
+                (width * 0.72, height),
+                (width * 0.28, height),
+            ],
+            fill=mix_color(palette["mid"], palette["horizon"], 0.18),
+        )
+        ink = (26, 22, 20)
+        outline = max(2, int(width * 0.005))
+        wall_left = width * 0.11
+        wall_right = width * 0.89
+        wall_top = height * 0.36
+        wall_base = height * 0.70
+        wall = mix_color(palette["horizon"], palette["ground"], 0.42)
+        wall_dark = mix_color(wall, (0, 0, 0), 0.18)
+        draw.rectangle(
+            (wall_left, wall_top, wall_right, wall_base),
+            fill=wall,
+            outline=ink,
+            width=outline,
+        )
+        for row in range(4):
+            line_y = wall_top + (wall_base - wall_top) * (row + 1) / 5.0
+            draw.line(
+                (wall_left, line_y, wall_right, line_y),
+                fill=mix_color(wall, (0, 0, 0), 0.16),
+                width=max(1, outline // 2),
+            )
+            offset = 0.0 if row % 2 == 0 else width * 0.055
+            brick_x = wall_left + offset
+            while brick_x < wall_right:
+                draw.line(
+                    (brick_x, line_y - (wall_base - wall_top) / 5.0, brick_x, line_y),
+                    fill=mix_color(wall, (0, 0, 0), 0.12),
+                    width=max(1, outline // 2),
+                )
+                brick_x += width * 0.110
+        for index in range(9):
+            merlon_x = wall_left + (wall_right - wall_left) * index / 8.0
+            draw.rectangle(
+                (
+                    merlon_x - width * 0.022,
+                    wall_top - height * 0.030,
+                    merlon_x + width * 0.022,
+                    wall_top,
+                ),
+                fill=wall_dark,
+                outline=ink,
+                width=max(1, outline // 2),
+            )
+        gate_width = width * 0.21
+        gate_top = wall_top + height * 0.10
+        gate_color = mix_color(palette["sky_top"], (0, 0, 0), 0.52)
+        draw.rounded_rectangle(
+            (
+                width * 0.50 - gate_width * 0.50,
+                gate_top,
+                width * 0.50 + gate_width * 0.50,
+                wall_base,
+            ),
+            radius=gate_width * 0.42,
+            fill=gate_color,
+            outline=ink,
+            width=outline,
+        )
+        draw.rounded_rectangle(
+            (
+                width * 0.50 - gate_width * 0.36,
+                gate_top + height * 0.035,
+                width * 0.50 + gate_width * 0.36,
+                wall_base - height * 0.010,
+            ),
+            radius=gate_width * 0.30,
+            fill=mix_color(gate_color, palette["ground"], 0.20),
+            outline=mix_color(gate_color, (255, 255, 255), 0.12),
+            width=max(1, outline // 2),
+        )
+        for side in (-1, 1):
+            torch_x = width * 0.50 + side * gate_width * 0.72
+            torch_y = wall_top + height * 0.15
+            draw.line(
+                (torch_x, torch_y, torch_x, torch_y + height * 0.060),
+                fill=ink,
+                width=max(2, int(width * 0.006)),
+            )
+            draw.ellipse(
+                (
+                    torch_x - width * 0.020,
+                    torch_y - height * 0.020,
+                    torch_x + width * 0.020,
+                    torch_y + height * 0.020,
+                ),
+                fill=(255, 188, 68),
+                outline=(255, 96, 32),
+                width=max(1, outline // 2),
+            )
+        enemy_color = mix_color(palette["sky_top"], (0, 0, 0), 0.30)
+        for index, person_x in enumerate((0.28, 0.37, 0.46, 0.56, 0.66, 0.75)):
+            self._draw_silhouette(
+                draw,
+                width * person_x,
+                height * 0.695 + height * 0.004 * (index % 2),
+                height * 0.078,
+                enemy_color,
+            )
+        thread = (246, 196, 64)
+        iron = mix_color(palette["sky_top"], palette["mid"], 0.34)
+        ball_x = width * 0.55
+        ball_base = height * 0.81
+        ball_radius = width * 0.105
+        hero_x = width * 0.32
+        hero_base = height * 0.84
+        hero_height = height * 0.235
+        draw.line(
+            (
+                hero_x + width * 0.050,
+                hero_base - hero_height * 0.52,
+                ball_x - ball_radius * 0.50,
+                ball_base - ball_radius * 0.22,
+            ),
+            fill=thread,
+            width=max(3, int(width * 0.008)),
+        )
+        self._draw_thread_ball(draw, ball_x, ball_base, ball_radius, thread, iron)
+        self._draw_person(
+            draw,
+            hero_x,
+            hero_base,
+            hero_height,
+            (196, 142, 92),
+            mix_color(palette["accent"], (255, 255, 255), 0.12),
+            mix_color(palette["ground"], palette["mid"], 0.50),
+            turban=(238, 230, 204),
+            mouth="neutral",
+        )
+        return image
+
+    def _draw_tent_scene(self, scene: dict[str, Any]) -> Image.Image:
+        palette = self._palette(scene)
+        width, height = self.world_size
+        image = self._gradient_base(palette)
+        image = self._add_glow(
+            image,
+            (width * 0.50, height * 0.31),
+            width * 0.20,
+            palette["accent"],
+            strength=0.55,
+        )
+        draw = ImageDraw.Draw(image)
+        fabric = mix_color(palette["sky_mid"], palette["ground"], 0.36)
+        fabric_dark = mix_color(fabric, (0, 0, 0), 0.24)
+        ink = mix_color(fabric, (0, 0, 0), 0.58)
+        outline = max(2, int(width * 0.005))
+        draw.polygon(
+            [
+                (0, 0),
+                (width, 0),
+                (width * 0.88, height * 0.68),
+                (width * 0.12, height * 0.68),
+            ],
+            fill=fabric,
+            outline=ink,
+            width=outline,
+        )
+        for seam_x in (0.22, 0.42, 0.62, 0.82):
+            draw.line(
+                (width * seam_x, 0, width * (0.50 + (seam_x - 0.50) * 0.78), height * 0.68),
+                fill=mix_color(fabric, (0, 0, 0), 0.16),
+                width=max(1, outline // 2),
+            )
+        draw.polygon(
+            [
+                (width * 0.50, 0),
+                (width * 0.12, height * 0.68),
+                (width * 0.26, height * 0.68),
+            ],
+            fill=fabric_dark,
+            outline=ink,
+            width=max(1, outline // 2),
+        )
+        draw.polygon(
+            [
+                (width * 0.50, 0),
+                (width * 0.74, height * 0.68),
+                (width * 0.88, height * 0.68),
+            ],
+            fill=fabric_dark,
+            outline=ink,
+            width=max(1, outline // 2),
+        )
+        draw.rectangle(
+            (0, height * 0.66, width, height),
+            fill=mix_color(palette["ground"], palette["mid"], 0.30),
+        )
+        table_top = height * 0.62
+        wood = mix_color(palette["ground"], palette["horizon"], 0.30)
+        draw.rectangle(
+            (width * 0.20, table_top, width * 0.80, table_top + height * 0.035),
+            fill=wood,
+            outline=ink,
+            width=outline,
+        )
+        for leg_x in (0.24, 0.76):
+            draw.rectangle(
+                (width * leg_x, table_top + height * 0.03, width * (leg_x + 0.035), height * 0.82),
+                fill=mix_color(wood, (0, 0, 0), 0.24),
+                outline=ink,
+                width=max(1, outline // 2),
+            )
+        lantern_x = width * 0.50
+        lantern_y = height * 0.26
+        draw.line(
+            (lantern_x, 0, lantern_x, lantern_y),
+            fill=ink,
+            width=max(2, int(width * 0.005)),
+        )
+        draw.rounded_rectangle(
+            (
+                lantern_x - width * 0.055,
+                lantern_y,
+                lantern_x + width * 0.055,
+                lantern_y + height * 0.075,
+            ),
+            radius=width * 0.020,
+            fill=mix_color(palette["accent"], (255, 255, 255), 0.18),
+            outline=ink,
+            width=outline,
+        )
+        thread = (246, 196, 64)
+        iron = mix_color(palette["ground"], palette["sky_top"], 0.42)
+        ball_x = width * 0.38
+        ball_base = height * 0.615
+        ball_radius = width * 0.080
+        self._draw_thread_ball(draw, ball_x, ball_base, ball_radius, thread, iron)
+        hero_x = width * 0.27
+        hero_base = height * 0.76
+        hero_height = height * 0.220
+        draw.line(
+            (
+                hero_x + width * 0.045,
+                hero_base - hero_height * 0.50,
+                ball_x - ball_radius * 0.70,
+                ball_base - ball_radius * 0.20,
+            ),
+            fill=thread,
+            width=max(3, int(width * 0.007)),
+        )
+        self._draw_person(
+            draw,
+            hero_x,
+            hero_base,
+            hero_height,
+            (196, 142, 92),
+            mix_color(palette["accent"], (255, 255, 255), 0.12),
+            mix_color(palette["ground"], palette["mid"], 0.50),
+            turban=(238, 230, 204),
+            mouth="neutral",
+        )
+        commander_x = width * 0.70
+        commander_base = height * 0.77
+        commander_height = height * 0.255
+        self._draw_person(
+            draw,
+            commander_x,
+            commander_base,
+            commander_height,
+            mix_color((196, 142, 92), palette["horizon"], 0.08),
+            mix_color(palette["accent"], palette["ground"], 0.30),
+            mix_color(palette["ground"], (0, 0, 0), 0.22),
+            coat=mix_color(palette["accent"], palette["ground"], 0.44),
+            mouth="frown",
+            moustache=True,
+        )
+        draw.line(
+            (
+                commander_x + width * 0.070,
+                commander_base - commander_height * 0.62,
+                commander_x + width * 0.145,
+                commander_base - commander_height * 0.50,
+            ),
+            fill=ink,
+            width=max(3, int(width * 0.009)),
+        )
+        draw.line(
+            (
+                commander_x + width * 0.145,
+                commander_base - commander_height * 0.50,
+                commander_x + width * 0.120,
+                commander_base - commander_height * 0.34,
+            ),
+            fill=ink,
+            width=max(3, int(width * 0.009)),
+        )
+        return image
+
+    def _draw_camp(self, scene: dict[str, Any]) -> Image.Image:
+        palette = self._palette(scene)
+        width, height = self.world_size
+        seed = int(scene.get("seed", 61))
+        variant = str(scene.get("variant", "sneak")).lower()
+        image = self._gradient_base(palette)
+        image = self._draw_stars(image, seed, coverage=0.62)
+        image = self._add_glow(
+            image,
+            (width * 0.72, height * 0.23),
+            width * 0.16,
+            palette["accent"],
+            strength=0.38,
+        )
+        image = self._draw_clouds(
+            image,
+            seed,
+            height * 0.32,
+            mix_color(palette["sky_mid"], palette["sky_top"], 0.35),
+        )
+        image = self._draw_mountains(
+            image,
+            seed + 1,
+            height * 0.58,
+            height * 0.095,
+            mix_color(palette["sky_mid"], palette["ground"], 0.56),
+            mix_color(palette["horizon"], palette["accent"], 0.22),
+        )
+        draw = ImageDraw.Draw(image)
+        horizon_y = height * 0.62
+        draw.rectangle(
+            (0, horizon_y, width, height),
+            fill=mix_color(palette["ground"], palette["mid"], 0.26),
+        )
+        ground = mix_color(palette["ground"], palette["mid"], 0.34)
+        draw.ellipse(
+            (
+                width * 0.22,
+                height * 0.70,
+                width * 0.78,
+                height * 0.92,
+            ),
+            fill=ground,
+        )
+        tent_fabric = mix_color(palette["sky_mid"], palette["ground"], 0.42)
+        self._draw_tent(draw, width * 0.19, height * 0.70, width * 0.22, height * 0.17, tent_fabric, palette["accent"])
+        self._draw_tent(draw, width * 0.82, height * 0.72, width * 0.19, height * 0.15, tent_fabric, palette["accent"])
+        image = self._add_glow(
+            image,
+            (width * 0.55, height * 0.69),
+            width * 0.20,
+            palette["accent"],
+            strength=0.62,
+        )
+        draw = ImageDraw.Draw(image)
+        self._draw_campfire(draw, width * 0.55, height * 0.71, width * 0.055)
+        thread = (246, 196, 64)
+        iron = mix_color(palette["sky_top"], palette["mid"], 0.32)
+        skin = (196, 142, 92)
+        turban = (238, 230, 204)
+        if variant == "greed":
+            ball_x = width * 0.42
+            ball_base = height * 0.735
+            ball_radius = width * 0.090
+            self._draw_thread_ball(draw, ball_x, ball_base, ball_radius, thread, iron)
+            draw.line(
+                (
+                    ball_x + ball_radius * 0.82,
+                    ball_base - ball_radius * 0.18,
+                    width * 0.55,
+                    ball_base - height * 0.030,
+                ),
+                fill=thread,
+                width=max(3, int(width * 0.009)),
+            )
+            for coin_x, coin_y, size in (
+                (0.24, 0.755, 0.030),
+                (0.29, 0.765, 0.026),
+                (0.72, 0.750, 0.032),
+                (0.78, 0.762, 0.027),
+            ):
+                for index in range(3):
+                    draw.ellipse(
+                        (
+                            width * (coin_x + index * 0.014) - width * size * 0.50,
+                            height * coin_y - height * size * 0.22,
+                            width * (coin_x + index * 0.014) + width * size * 0.50,
+                            height * coin_y + height * size * 0.22,
+                        ),
+                        fill=(255, 204, 72),
+                        outline=(126, 82, 18),
+                        width=max(1, int(width * 0.002)),
+                    )
+            self._draw_person(
+                draw,
+                width * 0.62,
+                height * 0.80,
+                height * 0.215,
+                skin,
+                mix_color(palette["horizon"], palette["accent"], 0.26),
+                mix_color(palette["ground"], (0, 0, 0), 0.18),
+                mouth="laugh",
+            )
+            for person_x, person_h, mouth in (
+                (0.30, 0.225, "neutral"),
+                (0.80, 0.235, "frown"),
+            ):
+                self._draw_person(
+                    draw,
+                    width * person_x,
+                    height * 0.755,
+                    height * person_h,
+                    mix_color(skin, palette["horizon"], 0.06),
+                    mix_color(palette["mid"], palette["ground"], 0.38),
+                    mix_color(palette["ground"], (0, 0, 0), 0.22),
+                    mouth=mouth,
+                )
+        elif variant == "reveal":
+            ball_x = width * 0.47
+            ball_base = height * 0.735
+            ball_radius = width * 0.095
+            self._draw_thread_ball(draw, ball_x, ball_base, ball_radius, thread, iron)
+            self._draw_powder_keg(
+                draw,
+                ball_x,
+                ball_base - ball_radius * 0.10,
+                width * 0.160,
+                height * 0.205,
+                mix_color(palette["ground"], palette["horizon"], 0.30),
+                (120, 86, 44),
+            )
+            draw.line(
+                (
+                    ball_x + ball_radius * 0.76,
+                    ball_base - ball_radius * 0.22,
+                    width * 0.61,
+                    height * 0.690,
+                ),
+                fill=thread,
+                width=max(3, int(width * 0.010)),
+            )
+            self._draw_person(
+                draw,
+                width * 0.66,
+                height * 0.80,
+                height * 0.245,
+                mix_color(skin, palette["horizon"], 0.06),
+                mix_color(palette["accent"], palette["ground"], 0.32),
+                mix_color(palette["ground"], (0, 0, 0), 0.22),
+                mouth="frown",
+                moustache=True,
+            )
+            for person_x, person_h in ((0.87, 0.205),):
+                self._draw_person(
+                    draw,
+                    width * person_x,
+                    height * 0.755,
+                    height * person_h,
+                    skin,
+                    mix_color(palette["mid"], palette["ground"], 0.38),
+                    mix_color(palette["ground"], (0, 0, 0), 0.22),
+                    mouth="surprised",
+                )
+        else:
+            ball_x = width * 0.44
+            ball_base = height * 0.735
+            ball_radius = width * 0.085
+            self._draw_thread_ball(draw, ball_x, ball_base, ball_radius, thread, iron)
+            draw.line(
+                (
+                    ball_x - ball_radius * 0.88,
+                    ball_base - ball_radius * 0.12,
+                    width * 0.23,
+                    height * 0.735,
+                ),
+                fill=thread,
+                width=max(3, int(width * 0.008)),
+            )
+            self._draw_person(
+                draw,
+                width * 0.17,
+                height * 0.78,
+                height * 0.205,
+                skin,
+                mix_color(palette["accent"], (255, 255, 255), 0.10),
+                mix_color(palette["ground"], palette["mid"], 0.48),
+                turban=turban,
+                mouth="laugh",
+            )
+            for person_x, person_h, mouth in (
+                (0.62, 0.150, "surprised"),
+                (0.72, 0.145, "neutral"),
+            ):
+                self._draw_person(
+                    draw,
+                    width * person_x,
+                    height * 0.735,
+                    height * person_h,
+                    mix_color(skin, palette["horizon"], 0.05),
+                    mix_color(palette["mid"], palette["ground"], 0.40),
+                    mix_color(palette["ground"], (0, 0, 0), 0.22),
+                    mouth=mouth,
+                )
+        return image
+
+    def _draw_explosion(self, scene: dict[str, Any]) -> Image.Image:
+        palette = self._palette(scene)
+        width, height = self.world_size
+        seed = int(scene.get("seed", 71))
+        image = self._gradient_base(palette)
+        image = self._draw_stars(image, seed, coverage=0.40)
+        image = self._add_glow(
+            image,
+            (width * 0.50, height * 0.56),
+            width * 0.54,
+            palette["accent"],
+            strength=0.90,
+        )
+        draw = ImageDraw.Draw(image)
+        draw.rectangle(
+            (0, height * 0.68, width, height),
+            fill=mix_color(palette["ground"], palette["mid"], 0.24),
+        )
+        smoke = mix_color(palette["sky_top"], palette["horizon"], 0.24)
+        for index, (smoke_x, smoke_y, smoke_w, smoke_h) in enumerate(
+            (
+                (0.24, 0.40, 0.30, 0.22),
+                (0.45, 0.30, 0.38, 0.26),
+                (0.68, 0.42, 0.30, 0.20),
+                (0.36, 0.55, 0.34, 0.22),
+                (0.62, 0.57, 0.32, 0.20),
+            )
+        ):
+            draw.ellipse(
+                (
+                    width * (smoke_x - smoke_w * 0.50),
+                    height * (smoke_y - smoke_h * 0.50),
+                    width * (smoke_x + smoke_w * 0.50),
+                    height * (smoke_y + smoke_h * 0.50),
+                ),
+                fill=mix_color(smoke, (0, 0, 0), 0.18 + index * 0.03),
+            )
+        for index, (burst_x, burst_y, burst_w, burst_h) in enumerate(
+            (
+                (0.50, 0.54, 0.46, 0.34),
+                (0.36, 0.50, 0.24, 0.20),
+                (0.64, 0.49, 0.25, 0.21),
+                (0.50, 0.42, 0.20, 0.18),
+            )
+        ):
+            draw.ellipse(
+                (
+                    width * (burst_x - burst_w * 0.50),
+                    height * (burst_y - burst_h * 0.50),
+                    width * (burst_x + burst_w * 0.50),
+                    height * (burst_y + burst_h * 0.50),
+                ),
+                fill=mix_color((255, 154, 44), (255, 238, 150), 0.35 + index * 0.12),
+            )
+        for index in range(18):
+            angle = index * 0.35
+            start_x = width * 0.50 + math.cos(angle) * width * 0.10
+            start_y = height * 0.55 + math.sin(angle) * height * 0.06
+            end_x = width * 0.50 + math.cos(angle) * width * (0.20 + (index % 4) * 0.04)
+            end_y = height * 0.55 + math.sin(angle) * height * (0.12 + (index % 3) * 0.03)
+            draw.line(
+                (start_x, start_y, end_x, end_y),
+                fill=mix_color((255, 218, 120), (255, 80, 30), 0.30),
+                width=max(2, int(width * 0.006)),
+            )
+        for index, person_x in enumerate((0.28, 0.48, 0.68)):
+            person_base = height * (0.70 + 0.015 * (index % 2))
+            draw.polygon(
+                [
+                    (width * person_x - width * 0.030, person_base),
+                    (width * person_x - width * 0.010, person_base - height * 0.090),
+                    (width * person_x + width * 0.035, person_base - height * 0.060),
+                    (width * person_x + width * 0.045, person_base),
+                ],
+                fill=mix_color(palette["sky_top"], (0, 0, 0), 0.28),
+                outline=(26, 22, 20),
+            )
+            draw.ellipse(
+                (
+                    width * person_x - width * 0.025,
+                    person_base - height * 0.135,
+                    width * person_x + width * 0.025,
+                    person_base - height * 0.085,
+                ),
+                fill=mix_color(palette["sky_top"], (0, 0, 0), 0.28),
+                outline=(26, 22, 20),
+            )
+        for index in range(12):
+            debris_x = width * (0.16 + (index * 0.061) % 0.68)
+            debris_y = height * (0.28 + (index % 4) * 0.060)
+            debris_size = width * (0.010 + (index % 3) * 0.006)
+            draw.line(
+                (
+                    debris_x,
+                    debris_y,
+                    debris_x + width * (0.030 if index % 2 else -0.030),
+                    debris_y + height * 0.035,
+                ),
+                fill=mix_color(palette["horizon"], (0, 0, 0), 0.30),
+                width=max(1, int(debris_size)),
+            )
+        return image
+
+    def _draw_hill(self, scene: dict[str, Any]) -> Image.Image:
+        palette = self._palette(scene)
+        width, height = self.world_size
+        seed = int(scene.get("seed", 81))
+        image = self._gradient_base(palette)
+        image = self._draw_stars(image, seed, coverage=0.70)
+        image = self._add_glow(
+            image,
+            (width * 0.76, height * 0.24),
+            width * 0.18,
+            palette["accent"],
+            strength=0.42,
+        )
+        draw = ImageDraw.Draw(image)
+        moon_radius = width * 0.048
+        draw.ellipse(
+            (
+                width * 0.76 - moon_radius,
+                height * 0.24 - moon_radius,
+                width * 0.76 + moon_radius,
+                height * 0.24 + moon_radius,
+            ),
+            fill=mix_color(palette["accent"], (255, 255, 255), 0.42),
+        )
+        draw.ellipse(
+            (
+                width * 0.78 - moon_radius * 0.80,
+                height * 0.22 - moon_radius * 0.80,
+                width * 0.78 + moon_radius * 0.80,
+                height * 0.22 + moon_radius * 0.80,
+            ),
+            fill=mix_color(palette["sky_top"], palette["sky_mid"], 0.30),
+        )
+        image = self._draw_mountains(
+            image,
+            seed + 1,
+            height * 0.60,
+            height * 0.10,
+            mix_color(palette["sky_mid"], palette["ground"], 0.52),
+            mix_color(palette["horizon"], palette["accent"], 0.22),
+        )
+        image = self._draw_mountains(
+            image,
+            seed + 2,
+            height * 0.66,
+            height * 0.075,
+            mix_color(palette["ground"], palette["mid"], 0.58),
+            mix_color(palette["accent"], palette["mid"], 0.30),
+        )
+        draw = ImageDraw.Draw(image)
+        draw.rectangle(
+            (0, height * 0.66, width, height),
+            fill=mix_color(palette["ground"], palette["mid"], 0.26),
+        )
+        draw.polygon(
+            [
+                (0, height * 0.84),
+                (width * 0.22, height * 0.72),
+                (width * 0.50, height * 0.80),
+                (width * 0.78, height * 0.70),
+                (width, height * 0.82),
+                (width, height),
+                (0, height),
+            ],
+            fill=mix_color(palette["ground"], (0, 0, 0), 0.18),
+            outline=mix_color(palette["ground"], (0, 0, 0), 0.45),
+            width=max(2, int(width * 0.005)),
+        )
+        image = self._add_glow(
+            image,
+            (width * 0.34, height * 0.68),
+            width * 0.10,
+            (255, 154, 64),
+            strength=0.55,
+        )
+        draw = ImageDraw.Draw(image)
+        for index, (smoke_x, smoke_y, smoke_size) in enumerate(
+            (
+                (0.32, 0.64, 0.028),
+                (0.36, 0.60, 0.022),
+                (0.29, 0.58, 0.018),
+            )
+        ):
+            draw.ellipse(
+                (
+                    width * (smoke_x - smoke_size),
+                    height * (smoke_y - smoke_size),
+                    width * (smoke_x + smoke_size),
+                    height * (smoke_y + smoke_size),
+                ),
+                fill=mix_color(palette["sky_mid"], palette["horizon"], 0.28),
+            )
+        draw.polygon(
+            [
+                (width * 0.34 - width * 0.045, height * 0.72),
+                (width * 0.34 - width * 0.020, height * 0.67),
+                (width * 0.34 + width * 0.025, height * 0.69),
+                (width * 0.34 + width * 0.045, height * 0.72),
+            ],
+            fill=(255, 138, 54),
+            outline=(120, 48, 24),
+            width=max(1, int(width * 0.003)),
+        )
+        thread = (246, 196, 64)
+        hero_x = width * 0.50
+        hero_base = height * 0.84
+        hero_height = height * 0.235
+        self._draw_coffee_cup(
+            draw,
+            width * 0.61,
+            height * 0.735,
+            width * 0.085,
+            height * 0.075,
+            (238, 230, 204),
+            mix_color(palette["accent"], (255, 255, 255), 0.30),
+        )
+        self._draw_person(
+            draw,
+            hero_x,
+            hero_base,
+            hero_height,
+            (196, 142, 92),
+            mix_color(palette["accent"], (255, 255, 255), 0.12),
+            mix_color(palette["ground"], palette["mid"], 0.50),
+            turban=(238, 230, 204),
+            mouth="laugh",
+        )
+        draw.line(
+            (
+                hero_x + width * 0.045,
+                hero_base - hero_height * 0.52,
+                width * 0.59,
+                height * 0.735,
+            ),
+            fill=(196, 142, 92),
+            width=max(3, int(width * 0.008)),
+        )
+        draw.line(
+            (
+                hero_x - width * 0.045,
+                hero_base - hero_height * 0.52,
+                width * 0.41,
+                height * 0.735,
+            ),
+            fill=(196, 142, 92),
+            width=max(3, int(width * 0.008)),
+        )
+        return image
+
     def _draw_village(self, scene: dict[str, Any]) -> Image.Image:
         palette = self._palette(scene)
         width, height = self.world_size
@@ -2295,6 +3528,7 @@ class SceneRenderer:
             str(scene.get("id", "scene")),
             int(scene.get("seed", 0)),
             str(scene.get("environment", "terrain")),
+            str(scene.get("variant", "")),
             self.world_size,
         )
         if key in self._world_cache:
@@ -2310,6 +3544,16 @@ class SceneRenderer:
             world = self._draw_clinic(scene)
         elif environment == "kitchen":
             world = self._draw_kitchen(scene)
+        elif environment == "city_gate":
+            world = self._draw_city_gate(scene)
+        elif environment == "tent":
+            world = self._draw_tent_scene(scene)
+        elif environment == "camp":
+            world = self._draw_camp(scene)
+        elif environment == "explosion":
+            world = self._draw_explosion(scene)
+        elif environment == "hill":
+            world = self._draw_hill(scene)
         else:
             world = self._draw_terrain(scene)
         world = self._painterly_finish(world, int(scene.get("seed", 0)))
@@ -2428,6 +3672,38 @@ class SceneRenderer:
                 outline=(*accent, int(150 * (1.0 - pulse))),
                 width=max(2, int(width * 0.004)),
             )
+        elif environment == "explosion":
+            flash = int(235 * math.exp(-local_time / 0.22))
+            if flash > 2:
+                draw.rectangle((0, 0, width, height), fill=(255, 244, 214, flash))
+            for index in range(26):
+                fall = (index * 0.137 + local_time * (0.10 + (index % 5) * 0.03)) % 1.0
+                x = width * ((index * 0.383 + 0.02 * math.sin(local_time * 2.0 + index)) % 1.0)
+                y = height * fall
+                radius = max(1.5, height * (0.0018 + 0.0012 * (index % 3)))
+                draw.ellipse(
+                    (x - radius, y - radius, x + radius, y + radius),
+                    fill=(255, 170 + (index * 13) % 70, 60, 200),
+                )
+        elif environment in {"camp", "tent"}:
+            flicker = (
+                0.5
+                + 0.30 * math.sin(global_time * 9.1)
+                + 0.20 * math.sin(global_time * 23.7 + 1.3)
+            )
+            draw.rectangle(
+                (0, 0, width, height),
+                fill=(255, 150, 60, max(0, int(10 + 12 * flicker))),
+            )
+            for index in range(10):
+                rise = (index * 0.21 + global_time * (0.06 + (index % 4) * 0.02)) % 1.0
+                x = width * (0.30 + 0.40 * ((index * 0.317) % 1.0)) + math.sin(global_time * 3.0 + index) * width * 0.02
+                y = height * (0.80 - 0.55 * rise)
+                radius = max(1.2, height * 0.0016)
+                draw.ellipse(
+                    (x - radius, y - radius, x + radius, y + radius),
+                    fill=(255, 196, 96, int(190 * (1.0 - rise))),
+                )
         else:
             for index in range(8):
                 phase = global_time * 0.5 + index * 0.9

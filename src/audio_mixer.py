@@ -166,6 +166,87 @@ class AudioMixer:
             signal = low * 0.85 + burst * 0.25
             return self._normalize(np.column_stack([signal, signal * 0.96]), 0.36)
 
+        if sound_type == "drum":
+            signal = np.zeros(count, dtype=np.float32)
+            beat_gap = max(0.18, min(0.45, duration / 4.0))
+            for beat in range(5):
+                start = int((0.02 + beat * beat_gap) * self.sample_rate)
+                if start >= count:
+                    break
+                local_count = min(count - start, int(0.30 * self.sample_rate))
+                local = np.arange(local_count, dtype=np.float32) / self.sample_rate
+                tone = np.sin(2.0 * math.pi * 72.0 * local).astype(np.float32) * np.exp(-local * 13.0)
+                tone += 0.35 * np.sin(2.0 * math.pi * 108.0 * local).astype(np.float32) * np.exp(-local * 20.0)
+                tone += 0.15 * rng.normal(0.0, 1.0, local_count).astype(np.float32) * np.exp(-local * 45.0)
+                signal[start : start + local_count] += tone
+            return self._normalize(np.column_stack([signal, signal * 0.97]), 0.30)
+
+        if sound_type == "grumble":
+            noise = rng.normal(0.0, 1.0, count).astype(np.float32)
+            kernel = np.ones(180, dtype=np.float32) / 180.0
+            low = np.convolve(noise, kernel, mode="same")
+            modulation = 0.55 + 0.45 * np.sin(2.0 * math.pi * 3.2 * time + 0.4) ** 2
+            signal = low * modulation
+            return self._normalize(np.column_stack([signal, np.roll(signal, 9) * 0.94]), 0.24)
+
+        if sound_type == "roll":
+            noise = rng.normal(0.0, 1.0, count).astype(np.float32)
+            kernel = np.ones(320, dtype=np.float32) / 320.0
+            low = np.convolve(noise, kernel, mode="same")
+            modulation = 0.55 + 0.45 * np.sin(2.0 * math.pi * 1.4 * time + 0.8) ** 2
+            rumble = np.sin(2.0 * math.pi * 46.0 * time).astype(np.float32)
+            signal = low * modulation * 0.70 + rumble * 0.35
+            return self._normalize(np.column_stack([signal, np.roll(signal, 17) * 0.95]), 0.30)
+
+        if sound_type == "fire":
+            noise = rng.normal(0.0, 1.0, count).astype(np.float32)
+            kernel = np.ones(45, dtype=np.float32) / 45.0
+            base = np.convolve(noise, kernel, mode="same")
+            signal = base * 0.55
+            for _ in range(max(3, int(duration * 9))):
+                pop_start = int(rng.uniform(0.0, max(0.01, duration - 0.05)) * self.sample_rate)
+                pop_count = min(count - pop_start, int(rng.uniform(0.015, 0.050) * self.sample_rate))
+                if pop_count <= 0:
+                    continue
+                local = np.arange(pop_count, dtype=np.float32) / self.sample_rate
+                signal[pop_start : pop_start + pop_count] += (
+                    rng.normal(0.0, 1.0, pop_count).astype(np.float32) * np.exp(-local * 55.0)
+                )
+            return self._normalize(np.column_stack([signal, np.roll(signal, 11) * 0.92]), 0.24)
+
+        if sound_type == "coin":
+            signal = np.zeros(count, dtype=np.float32)
+            for index in range(4):
+                start = int((0.015 + index * 0.075 + rng.uniform(0.0, 0.025)) * self.sample_rate)
+                if start >= count:
+                    break
+                local_count = min(count - start, int(0.28 * self.sample_rate))
+                local = np.arange(local_count, dtype=np.float32) / self.sample_rate
+                frequency = 1850.0 + index * 280.0
+                tone = np.sin(2.0 * math.pi * frequency * local).astype(np.float32)
+                tone += 0.35 * np.sin(2.0 * math.pi * frequency * 1.51 * local).astype(np.float32)
+                signal[start : start + local_count] += tone * np.exp(-local * 18.0)
+            return self._normalize(np.column_stack([signal, np.roll(signal, 5) * 0.96]), 0.22)
+
+        if sound_type == "creak":
+            sweep = 170.0 + 38.0 * np.sin(2.0 * math.pi * 1.2 * time)
+            phase = 2.0 * math.pi * np.cumsum(sweep, dtype=np.float64) / self.sample_rate
+            tone = np.sin(phase).astype(np.float32) * (0.55 + 0.45 * np.sin(2.0 * math.pi * 4.2 * time) ** 2)
+            noise = rng.normal(0.0, 1.0, count).astype(np.float32)
+            kernel = np.ones(60, dtype=np.float32) / 60.0
+            texture = np.convolve(noise, kernel, mode="same") * 0.22
+            signal = (tone * 0.55 + texture) * np.clip(time / max(0.05, duration * 0.25), 0.0, 1.0)
+            return self._normalize(np.column_stack([signal, np.roll(signal, 7) * 0.94]), 0.22)
+
+        if sound_type == "hiss":
+            noise = rng.normal(0.0, 1.0, count).astype(np.float32)
+            kernel = np.ones(18, dtype=np.float32) / 18.0
+            low = np.convolve(noise, kernel, mode="same")
+            high = noise - low
+            envelope = np.clip(time / max(0.05, duration), 0.0, 1.0) ** 1.6
+            signal = high * envelope
+            return self._normalize(np.column_stack([signal, np.roll(signal, 3) * 0.96]), 0.20)
+
         if sound_type == "waves":
             noise = rng.normal(0.0, 1.0, count).astype(np.float32)
             kernel = np.ones(140, dtype=np.float32) / 140.0

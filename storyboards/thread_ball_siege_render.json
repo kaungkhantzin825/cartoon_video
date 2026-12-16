@@ -1,0 +1,869 @@
+{
+  "version": 1,
+  "title": "မီးစာရှည်ရှည် ချည်မျှင်လုံး",
+  "width": 1080,
+  "height": 1920,
+  "fps": 30,
+  "duration": 60.0,
+  "safe_zone": {
+    "top": 160,
+    "bottom": 240,
+    "left": 96,
+    "right": 96
+  },
+  "subtitle_mode": "phrase",
+  "scenes": [
+    {
+      "id": "city_gate_siege",
+      "start": 0.0,
+      "duration": 8.0,
+      "environment": "city_gate",
+      "seed": 501,
+      "palette": {
+        "sky_top": "#14243b",
+        "sky_mid": "#d97a5a",
+        "horizon": "#ffd28a",
+        "ground": "#3a3f4a",
+        "mid": "#6b5a4a",
+        "accent": "#ffcf5a",
+        "water": "#6c8a9a"
+      },
+      "camera": {
+        "easing": "ease_in_out",
+        "keyframes": [
+          {
+            "t": 0.0,
+            "x": 0.5,
+            "y": 0.54,
+            "zoom": 1.0,
+            "orbit": 0.0,
+            "tilt": 0.0
+          },
+          {
+            "t": 8.0,
+            "x": 0.5,
+            "y": 0.5,
+            "zoom": 1.15,
+            "orbit": 1.0,
+            "tilt": 1.0
+          }
+        ]
+      },
+      "shots": [
+        {
+          "duration": 2.4,
+          "focus": [
+            0.5,
+            0.62
+          ],
+          "zoom": [
+            1.0,
+            1.06
+          ],
+          "screen_y": 0.4
+        },
+        {
+          "duration": 1.8,
+          "focus": [
+            0.7,
+            0.64
+          ],
+          "zoom": [
+            1.9,
+            2.0
+          ],
+          "screen_y": 0.45,
+          "punch": true
+        },
+        {
+          "duration": 2.0,
+          "focus": [
+            0.36,
+            0.66
+          ],
+          "zoom": [
+            1.55,
+            1.7
+          ],
+          "screen_y": 0.4,
+          "drift": [
+            0.02,
+            0.0
+          ]
+        },
+        {
+          "focus": [
+            0.5,
+            0.74
+          ],
+          "zoom": [
+            1.5,
+            1.4
+          ],
+          "screen_y": 0.45
+        }
+      ]
+    },
+    {
+      "id": "commander_tent",
+      "start": 8.0,
+      "duration": 8.0,
+      "environment": "tent",
+      "seed": 502,
+      "palette": {
+        "sky_top": "#2b1d1a",
+        "sky_mid": "#6b3a2a",
+        "horizon": "#d9a05a",
+        "ground": "#4a2f24",
+        "mid": "#7a4a32",
+        "accent": "#ffb347",
+        "water": "#8a6a4a"
+      },
+      "camera": {
+        "easing": "ease_in_out",
+        "keyframes": [
+          {
+            "t": 0.0,
+            "x": 0.5,
+            "y": 0.5,
+            "zoom": 1.05,
+            "orbit": 0.0,
+            "tilt": 0.0
+          },
+          {
+            "t": 8.0,
+            "x": 0.58,
+            "y": 0.5,
+            "zoom": 1.2,
+            "orbit": -1.0,
+            "tilt": 0.0
+          }
+        ]
+      },
+      "shots": [
+        {
+          "duration": 2.2,
+          "focus": [
+            0.5,
+            0.58
+          ],
+          "zoom": [
+            1.0,
+            1.05
+          ]
+        },
+        {
+          "duration": 2.0,
+          "focus": [
+            0.7,
+            0.58
+          ],
+          "zoom": [
+            1.75,
+            1.85
+          ],
+          "screen_y": 0.4,
+          "punch": true
+        },
+        {
+          "duration": 2.0,
+          "focus": [
+            0.3,
+            0.6
+          ],
+          "zoom": [
+            1.7,
+            1.8
+          ],
+          "screen_y": 0.4
+        },
+        {
+          "focus": [
+            0.72,
+            0.58
+          ],
+          "zoom": [
+            2.1,
+            2.25
+          ],
+          "screen_y": 0.4,
+          "punch": true,
+          "shake": 0.012
+        }
+      ]
+    },
+    {
+      "id": "camp_sneak",
+      "start": 16.0,
+      "duration": 9.0,
+      "environment": "camp",
+      "variant": "sneak",
+      "seed": 503,
+      "palette": {
+        "sky_top": "#071426",
+        "sky_mid": "#1d3a4a",
+        "horizon": "#c96a3a",
+        "ground": "#2a2a24",
+        "mid": "#4a3a2a",
+        "accent": "#ff9a3a",
+        "water": "#3a5a6a"
+      },
+      "camera": {
+        "easing": "ease_in_out",
+        "keyframes": [
+          {
+            "t": 0.0,
+            "x": 0.55,
+            "y": 0.48,
+            "zoom": 1.15,
+            "orbit": 1.0,
+            "tilt": 0.0
+          },
+          {
+            "t": 9.0,
+            "x": 0.45,
+            "y": 0.53,
+            "zoom": 1.0,
+            "orbit": -2.0,
+            "tilt": 1.0
+          }
+        ]
+      },
+      "shots": [
+        {
+          "duration": 2.4,
+          "focus": [
+            0.45,
+            0.62
+          ],
+          "zoom": [
+            1.0,
+            1.08
+          ]
+        },
+        {
+          "duration": 2.2,
+          "focus": [
+            0.2,
+            0.62
+          ],
+          "zoom": [
+            1.7,
+            1.8
+          ],
+          "screen_y": 0.4,
+          "drift": [
+            0.03,
+            0.0
+          ]
+        },
+        {
+          "duration": 2.2,
+          "focus": [
+            0.44,
+            0.69
+          ],
+          "zoom": [
+            1.9,
+            2.05
+          ],
+          "screen_y": 0.45,
+          "drift": [
+            0.04,
+            0.0
+          ]
+        },
+        {
+          "focus": [
+            0.67,
+            0.62
+          ],
+          "zoom": [
+            1.8,
+            1.95
+          ],
+          "screen_y": 0.42,
+          "punch": true
+        }
+      ]
+    },
+    {
+      "id": "camp_greed",
+      "start": 25.0,
+      "duration": 10.0,
+      "environment": "camp",
+      "variant": "greed",
+      "seed": 504,
+      "palette": {
+        "sky_top": "#071426",
+        "sky_mid": "#1d3a4a",
+        "horizon": "#c96a3a",
+        "ground": "#2a2a24",
+        "mid": "#4a3a2a",
+        "accent": "#ffb347",
+        "water": "#3a5a6a"
+      },
+      "camera": {
+        "easing": "ease_in_out",
+        "keyframes": [
+          {
+            "t": 0.0,
+            "x": 0.5,
+            "y": 0.5,
+            "zoom": 1.0,
+            "orbit": 0.0,
+            "tilt": 0.0
+          },
+          {
+            "t": 10.0,
+            "x": 0.52,
+            "y": 0.48,
+            "zoom": 1.25,
+            "orbit": 2.0,
+            "tilt": -1.0
+          }
+        ]
+      },
+      "shots": [
+        {
+          "duration": 2.4,
+          "focus": [
+            0.5,
+            0.6
+          ],
+          "zoom": [
+            1.0,
+            1.08
+          ]
+        },
+        {
+          "duration": 2.4,
+          "focus": [
+            0.6,
+            0.64
+          ],
+          "zoom": [
+            1.8,
+            1.9
+          ],
+          "screen_y": 0.4,
+          "punch": true
+        },
+        {
+          "duration": 2.6,
+          "focus": [
+            0.45,
+            0.7
+          ],
+          "zoom": [
+            1.8,
+            1.95
+          ],
+          "screen_y": 0.45,
+          "shake": 0.006,
+          "shake_decay": 0.3
+        },
+        {
+          "focus": [
+            0.3,
+            0.58
+          ],
+          "zoom": [
+            1.7,
+            1.85
+          ],
+          "screen_y": 0.4,
+          "drift": [
+            0.06,
+            0.0
+          ]
+        }
+      ]
+    },
+    {
+      "id": "camp_reveal",
+      "start": 35.0,
+      "duration": 9.0,
+      "environment": "camp",
+      "variant": "reveal",
+      "seed": 505,
+      "palette": {
+        "sky_top": "#071426",
+        "sky_mid": "#1d3a4a",
+        "horizon": "#c96a3a",
+        "ground": "#2a2a24",
+        "mid": "#4a3a2a",
+        "accent": "#ffb347",
+        "water": "#3a5a6a"
+      },
+      "camera": {
+        "easing": "ease_in_out",
+        "keyframes": [
+          {
+            "t": 0.0,
+            "x": 0.5,
+            "y": 0.5,
+            "zoom": 1.05,
+            "orbit": 0.0,
+            "tilt": 0.0
+          },
+          {
+            "t": 9.0,
+            "x": 0.5,
+            "y": 0.5,
+            "zoom": 1.38,
+            "orbit": -1.0,
+            "tilt": 1.0
+          }
+        ]
+      },
+      "shots": [
+        {
+          "duration": 2.2,
+          "focus": [
+            0.64,
+            0.61
+          ],
+          "zoom": [
+            1.6,
+            1.75
+          ],
+          "screen_y": 0.4,
+          "shake": 0.008,
+          "shake_decay": 0.4
+        },
+        {
+          "duration": 2.4,
+          "focus": [
+            0.55,
+            0.62
+          ],
+          "zoom": [
+            1.05,
+            1.15
+          ]
+        },
+        {
+          "duration": 2.4,
+          "focus": [
+            0.47,
+            0.62
+          ],
+          "zoom": [
+            1.7,
+            2.3
+          ],
+          "screen_y": 0.4,
+          "punch": true,
+          "easing": "ease_in"
+        },
+        {
+          "focus": [
+            0.47,
+            0.55
+          ],
+          "zoom": [
+            2.4,
+            2.6
+          ],
+          "screen_y": 0.42,
+          "shake": 0.01,
+          "shake_decay": 0.2
+        }
+      ]
+    },
+    {
+      "id": "camp_explosion",
+      "start": 44.0,
+      "duration": 8.0,
+      "environment": "explosion",
+      "seed": 506,
+      "palette": {
+        "sky_top": "#1a0a08",
+        "sky_mid": "#6a1a0a",
+        "horizon": "#ff7a2a",
+        "ground": "#3a1a12",
+        "mid": "#7a2a16",
+        "accent": "#ffd05a",
+        "water": "#6a3a2a"
+      },
+      "camera": {
+        "easing": "ease_in_out",
+        "keyframes": [
+          {
+            "t": 0.0,
+            "x": 0.5,
+            "y": 0.5,
+            "zoom": 1.2,
+            "orbit": 0.0,
+            "tilt": 0.0
+          },
+          {
+            "t": 4.0,
+            "x": 0.5,
+            "y": 0.5,
+            "zoom": 1.0,
+            "orbit": 2.0,
+            "tilt": -2.0
+          },
+          {
+            "t": 8.0,
+            "x": 0.5,
+            "y": 0.5,
+            "zoom": 1.0,
+            "orbit": -1.0,
+            "tilt": 1.0
+          }
+        ]
+      },
+      "shots": [
+        {
+          "duration": 2.6,
+          "focus": [
+            0.5,
+            0.55
+          ],
+          "zoom": [
+            1.25,
+            1.0
+          ],
+          "screen_y": 0.45,
+          "punch": true,
+          "shake": 0.03,
+          "shake_decay": 1.2
+        },
+        {
+          "duration": 2.6,
+          "focus": [
+            0.48,
+            0.64
+          ],
+          "zoom": [
+            1.5,
+            1.6
+          ],
+          "screen_y": 0.42,
+          "shake": 0.012,
+          "shake_decay": 0.8
+        },
+        {
+          "focus": [
+            0.5,
+            0.52
+          ],
+          "zoom": [
+            1.0,
+            1.08
+          ],
+          "screen_y": 0.45
+        }
+      ]
+    },
+    {
+      "id": "hill_aftermath",
+      "start": 52.0,
+      "duration": 8.0,
+      "environment": "hill",
+      "seed": 507,
+      "palette": {
+        "sky_top": "#071426",
+        "sky_mid": "#163a4a",
+        "horizon": "#c97a4a",
+        "ground": "#1f3328",
+        "mid": "#3f5a3a",
+        "accent": "#ffcf7a",
+        "water": "#4a7a8a"
+      },
+      "camera": {
+        "easing": "ease_in_out",
+        "keyframes": [
+          {
+            "t": 0.0,
+            "x": 0.5,
+            "y": 0.54,
+            "zoom": 1.0,
+            "orbit": 0.0,
+            "tilt": 0.0
+          },
+          {
+            "t": 8.0,
+            "x": 0.5,
+            "y": 0.51,
+            "zoom": 1.18,
+            "orbit": 1.0,
+            "tilt": 0.0
+          }
+        ]
+      },
+      "shots": [
+        {
+          "duration": 2.6,
+          "focus": [
+            0.5,
+            0.6
+          ],
+          "zoom": [
+            1.0,
+            1.06
+          ]
+        },
+        {
+          "duration": 2.6,
+          "focus": [
+            0.5,
+            0.66
+          ],
+          "zoom": [
+            1.6,
+            1.75
+          ],
+          "screen_y": 0.4
+        },
+        {
+          "focus": [
+            0.5,
+            0.655
+          ],
+          "zoom": [
+            2.2,
+            2.35
+          ],
+          "screen_y": 0.38,
+          "punch": true
+        }
+      ]
+    }
+  ],
+  "subtitles": [
+    {
+      "start": 0.4,
+      "end": 7.6,
+      "text": "မြို့တံခါးဝမှာ ရန်သူတပ်ကြီး ဝိုင်းနေပေမဲ့ ကိုကျော်စွာကတော့ သံလုံးကြီးကို ချည်မျှင်ပတ်နေတယ်",
+      "style": "default",
+      "impact": "ချည်မျှင်ပတ်နေတယ်"
+    },
+    {
+      "start": 8.4,
+      "end": 15.6,
+      "text": "သံချပ်ကာနဲ့ လာမယ့် ရန်သူကို ချည်မျှင်လုံးနဲ့ ဘာလုပ်မှာလဲဆိုပြီး ဗိုလ်ချုပ်က မောင်းထုတ်လိုက်တယ်",
+      "style": "default",
+      "impact": "မောင်းထုတ်လိုက်တယ်"
+    },
+    {
+      "start": 16.4,
+      "end": 24.5,
+      "text": "ညရောက်တော့ ချည်မျှင်သံလုံးကို ရန်သူမီးပုံနား လှိမ့်ပို့လိုက်ပြီး ကင်းစောင့်တွေ ဝိုင်းကြည့်နေကြတယ်",
+      "style": "default",
+      "impact": "လှိမ့်ပို့လိုက်ပြီး"
+    },
+    {
+      "start": 25.4,
+      "end": 34.5,
+      "text": "အထဲမှာ ရွှေရှိမယ်ထင်ပြီး အကောင်ကြီးတွေ ရွှေနဲ့လောင်းကြေးထပ်ကာ အပြိုင်အဆိုင် ဆွဲကြတော့တယ်",
+      "style": "default",
+      "impact": "ရွှေနဲ့လောင်းကြေးထပ်ကာ"
+    },
+    {
+      "start": 35.4,
+      "end": 43.5,
+      "text": "အားအသန်ဆုံးကောင် အကုန်ဆွဲချလိုက်တဲ့အချိန်မှာ ချည်မျှင်လုံးအလယ်က ယမ်းတောင့်ကြီး ပေါ်လာတယ်",
+      "style": "default",
+      "impact": "ယမ်းတောင့်ကြီး"
+    },
+    {
+      "start": 44.3,
+      "end": 51.5,
+      "text": "ယမ်းတောင့်ကြီး ဗြုန်းဆို ပွင့်ထွက်သွားပြီး ရန်သူစခန်းတစ်ခုလုံး ဝုန်းဒိုင်းကြဲသွားပါတော့တယ်",
+      "style": "default",
+      "impact": "ဝုန်းဒိုင်းကြဲသွား"
+    },
+    {
+      "start": 52.4,
+      "end": 59.5,
+      "text": "ချည်မျှင်ရှည်တော့ ဆွဲရတာ အရသာရှိတယ်မလား... အဆုံးသတ်ကျတော့မှ မီးပွင့်တာပေါ့",
+      "style": "default",
+      "impact": "မီးပွင့်တာပေါ့"
+    }
+  ],
+  "audio": {
+    "voiceover": [
+      {
+        "start": 0.4,
+        "duration": 6.24,
+        "text": "မြို့တံခါးဝမှာ ရန်သူတပ်ကြီး ဝိုင်းနေပေမဲ့ ကိုကျော်စွာကတော့ သံလုံးကြီးကို ချည်မျှင်ပတ်နေတယ်",
+        "gain_db": -1.5,
+        "synth": "voice",
+        "source": "assets/voice/thread_ball_siege_render_line_01.mp3",
+        "voice": "my-MM-ThihaNeural",
+        "rate": "+0%"
+      },
+      {
+        "start": 8.4,
+        "duration": 5.4,
+        "text": "သံချပ်ကာနဲ့ လာမယ့် ရန်သူကို ချည်မျှင်လုံးနဲ့ ဘာလုပ်မှာလဲဆိုပြီး ဗိုလ်ချုပ်က မောင်းထုတ်လိုက်တယ်",
+        "gain_db": -1.5,
+        "synth": "voice",
+        "source": "assets/voice/thread_ball_siege_render_line_02.mp3",
+        "voice": "my-MM-ThihaNeural",
+        "rate": "+0%"
+      },
+      {
+        "start": 16.4,
+        "duration": 5.928,
+        "text": "ညရောက်တော့ ချည်မျှင်သံလုံးကို ရန်သူမီးပုံနား လှိမ့်ပို့လိုက်ပြီး ကင်းစောင့်တွေ ဝိုင်းကြည့်နေကြတယ်",
+        "gain_db": -1.5,
+        "synth": "voice",
+        "source": "assets/voice/thread_ball_siege_render_line_03.mp3",
+        "voice": "my-MM-ThihaNeural",
+        "rate": "+0%"
+      },
+      {
+        "start": 25.4,
+        "duration": 6.288,
+        "text": "အထဲမှာ ရွှေရှိမယ်ထင်ပြီး အကောင်ကြီးတွေ ရွှေနဲ့လောင်းကြေးထပ်ကာ အပြိုင်အဆိုင် ဆွဲကြတော့တယ်",
+        "gain_db": -1.5,
+        "synth": "voice",
+        "source": "assets/voice/thread_ball_siege_render_line_04.mp3",
+        "voice": "my-MM-ThihaNeural",
+        "rate": "+0%"
+      },
+      {
+        "start": 35.4,
+        "duration": 5.928,
+        "text": "အားအသန်ဆုံးကောင် အကုန်ဆွဲချလိုက်တဲ့အချိန်မှာ ချည်မျှင်လုံးအလယ်က ယမ်းတောင့်ကြီး ပေါ်လာတယ်",
+        "gain_db": -1.5,
+        "synth": "voice",
+        "source": "assets/voice/thread_ball_siege_render_line_05.mp3",
+        "voice": "my-MM-ThihaNeural",
+        "rate": "+0%"
+      },
+      {
+        "start": 44.3,
+        "duration": 5.472,
+        "text": "ယမ်းတောင့်ကြီး ဗြုန်းဆို ပွင့်ထွက်သွားပြီး ရန်သူစခန်းတစ်ခုလုံး ဝုန်းဒိုင်းကြဲသွားပါတော့တယ်",
+        "gain_db": -1.5,
+        "synth": "voice",
+        "source": "assets/voice/thread_ball_siege_render_line_06.mp3",
+        "voice": "my-MM-ThihaNeural",
+        "rate": "+0%"
+      },
+      {
+        "start": 52.4,
+        "duration": 5.88,
+        "text": "ချည်မျှင်ရှည်တော့ ဆွဲရတာ အရသာရှိတယ်မလား... အဆုံးသတ်ကျတော့မှ မီးပွင့်တာပေါ့",
+        "gain_db": -1.5,
+        "synth": "voice",
+        "source": "assets/voice/thread_ball_siege_render_line_07.mp3",
+        "voice": "my-MM-ThihaNeural",
+        "rate": "+0%"
+      }
+    ],
+    "sfx": [
+      {
+        "start": 0.5,
+        "duration": 1.2,
+        "type": "drum",
+        "gain_db": -12.0,
+        "seed": 601
+      },
+      {
+        "start": 1.5,
+        "duration": 0.9,
+        "type": "whoosh",
+        "gain_db": -8.0,
+        "seed": 602
+      },
+      {
+        "start": 9.2,
+        "duration": 0.7,
+        "type": "grumble",
+        "gain_db": -6.0,
+        "seed": 603
+      },
+      {
+        "start": 14.0,
+        "duration": 0.8,
+        "type": "whoosh",
+        "gain_db": -5.0,
+        "seed": 604
+      },
+      {
+        "start": 17.0,
+        "duration": 1.8,
+        "type": "roll",
+        "gain_db": -4.0,
+        "seed": 605
+      },
+      {
+        "start": 21.0,
+        "duration": 3.0,
+        "type": "fire",
+        "gain_db": -9.0,
+        "seed": 606
+      },
+      {
+        "start": 26.2,
+        "duration": 1.0,
+        "type": "whoosh",
+        "gain_db": -5.0,
+        "seed": 607
+      },
+      {
+        "start": 30.0,
+        "duration": 1.2,
+        "type": "coin",
+        "gain_db": -6.0,
+        "seed": 608
+      },
+      {
+        "start": 36.5,
+        "duration": 1.0,
+        "type": "creak",
+        "gain_db": -4.0,
+        "seed": 609
+      },
+      {
+        "start": 41.2,
+        "duration": 2.0,
+        "type": "hiss",
+        "gain_db": -2.0,
+        "seed": 610
+      },
+      {
+        "start": 44.5,
+        "duration": 2.0,
+        "type": "impact",
+        "gain_db": -1.0,
+        "seed": 611
+      },
+      {
+        "start": 46.0,
+        "duration": 1.2,
+        "type": "whoosh",
+        "gain_db": -4.0,
+        "seed": 612
+      },
+      {
+        "start": 53.0,
+        "duration": 1.0,
+        "type": "chime",
+        "gain_db": -5.0,
+        "seed": 613
+      },
+      {
+        "start": 58.2,
+        "duration": 1.2,
+        "type": "sparkle",
+        "gain_db": -4.0,
+        "seed": 614
+      }
+    ],
+    "bgm": {
+      "start": 0.0,
+      "duration": 60.0,
+      "type": "ambient",
+      "gain_db": -20.0,
+      "seed": 700
+    }
+  }
+}
