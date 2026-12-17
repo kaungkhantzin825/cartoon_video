@@ -72,9 +72,11 @@ Rules:
 WHITEBOARD_RULES = """
 This video uses the WHITEBOARD explainer look: black hand-drawn stickmen on white paper, simple line-art furniture and
 pop-up icons that make each idea instantly clear (like popular stickman explainer channels). For every scene ALSO add:
-  "icons": 1-2 icons that show the idea, from: lightbulb, question, exclaim, clock, heart, money, coin, arrow_up,
-           arrow_down, trophy, star, check, cross, zzz, sweat, chart, book, phone, list, calendar, fire, angry, music.
-           The first icon appears in a thought bubble when the main character is thinking, worried or sitting.
+  "icons": 1-2 objects {"icon": "<name>", "word": "<the Burmese word in this scene's narration when it should appear>"},
+           icon names: lightbulb, question, exclaim, clock, heart, money, coin, arrow_up, arrow_down, trophy, star,
+           check, cross, zzz, sweat, chart, book, phone, list, calendar, fire, angry, music.
+           "word" must be copied exactly from the narration. The first icon appears in a thought bubble when the
+           main character is thinking, worried or sitting.
   "furniture": 0-2 items from: desk, chair, board, stairs, door, window, bed, tree, house, shelf, plant, podium.
 and per character optionally "color": "#rrggbb" to give ONE important character a coloured shirt (e.g. a red hoodie).
 Prefer these actions: think, sit_at_desk_writing, sit_at_desk_stressed, facepalm, shrug, present_at_board, read_list,
@@ -243,7 +245,7 @@ def build_spec(draft: dict[str, Any], duration: float, style: str = "stickman") 
             "subtitle": {"start_sec": round(start + 0.3, 2), "end_sec": round(end - 0.4, 2),
                          "text": narration, "impact_word": impact},
             "sfx": sfx,
-            **({"icons": [str(i) for i in scene.get("icons", [])][:2]} if scene.get("icons") else {}),
+            **({"icons": [i if isinstance(i, dict) else str(i) for i in scene.get("icons", [])][:2]} if scene.get("icons") else {}),
             **({"furniture": [str(f) for f in scene.get("furniture", [])][:2]} if scene.get("furniture") else {}),
         })
     return spec
@@ -257,7 +259,8 @@ def write_script(story: str, duration: float = 60.0, api_key: str | None = None,
     scenes = max(3, min(10, round(duration / 9.0)))
     seconds_per_scene = duration / scenes
     prompt = PROMPT.format(duration=duration, scenes=scenes,
-                           min_chars=int(seconds_per_scene * 6), max_chars=int(seconds_per_scene * 9))
+                           # Burmese TTS speaks ~13 characters a second; fill most of each scene with voice
+                           min_chars=int(seconds_per_scene * 9), max_chars=int(seconds_per_scene * 12))
     if style == "whiteboard":
         prompt += WHITEBOARD_RULES
     prompt += "\nStory:\n" + story.strip()

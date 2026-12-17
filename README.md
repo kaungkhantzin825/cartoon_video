@@ -84,6 +84,12 @@ The default UI style (`--style whiteboard` in `scripts/ai_script.py`, or `"chara
 
 Spec scenes can add `"icons"` (lightbulb, question, exclaim, clock, heart, money, coin, arrow_up, arrow_down, trophy, star, check, cross, zzz, sweat, chart, book, phone, list, calendar, fire, angry, music) and `"furniture"` (desk, chair, board, stairs, door, window, bed, tree, house, shelf, plant, podium). A character can have `"color": "#d8342c"` for a coloured shirt. New actions: think, facepalm, shrug, present, read, phone, sit, sit_think, sit_write, sit_stress, sit_read.
 
+Timing follows the voice:
+
+- **Word captions:** `generate_myanmar_voice.py` saves edge-tts word timings in each cue's `"words"`, and captions change exactly when each word is spoken. A cloned voice has no word timings, so it falls back to proportional timing.
+- **Word-timed icons:** write an icon as `{"icon": "clock", "word": "အချိန်က"}` and it pops in when that word is heard. Use `"at": 2.5` (seconds from scene start) to set the time by hand. A plain icon name is spread across the scene.
+- **Draw-on:** each whiteboard scene draws its furniture stroke by stroke for `"draw_on"` seconds (the converter sets about 22% of the scene, 1–2 s), and icons draw themselves in 0.6 s.
+
 ## Render commands
 
 Preview (fast, 3 seconds):

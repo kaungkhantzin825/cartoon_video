@@ -6,15 +6,17 @@ Used when a scene has ``"environment": "whiteboard"``:
     "props": [{"type": "icon", "icon": "lightbulb", "x": 0.55, "y": 0.52, "size": 0.06},
               {"type": "thought", "from": "hero", "icon": "question"}]
 
-Furniture is drawn into the scene world (static, behind the cast). Icons and
-thought bubbles are drawn in screen space by ``character_rig.render_cast`` and
-pop in at the start of every shot.
+Everything is drawn "live": furniture strokes grow one after another at the
+start of a scene (``"draw_on"`` seconds), and each icon draws itself when its
+word is spoken (props get ``"word"`` or ``"at"``; see SceneRenderer). Drawing
+calls are recorded by ``RecordingDraw`` and replayed with ``replay``.
 """
 
 from __future__ import annotations
 
 import math
 import random
+import zlib
 from typing import Any, Callable
 
 import numpy as np
@@ -30,6 +32,108 @@ RED = (222, 52, 44)
 GREEN = (52, 168, 83)
 BLUE = (66, 133, 244)
 WOOD = (238, 232, 220)
+
+
+# ------------------------------------------------------------------- recording
+
+
+class RecordingDraw:
+    """Stands in for ``ImageDraw.Draw``: records the calls so a picture can be replayed stroke by stroke."""
+
+    def __init__(self) -> None:
+        self.ops: list[tuple[Any, ...]] = []
+
+    def line(self, xy, fill=INK, width=1, joint=None):
+        self.ops.append(("line", [tuple(map(float, p)) for p in xy], fill, width))
+
+    def ellipse(self, box, fill=None, outline=None, width=1):
+        self.ops.append(("ellipse", tuple(map(float, box)), fill, outline, width))
+
+    def polygon(self, xy, fill=None, outline=None, width=1):
+        self.ops.append(("polygon", [tuple(map(float, p)) for p in xy], fill, outline, width))
+
+    def rectangle(self, box, fill=None, outline=None, width=1):
+        self.ops.append(("rectangle", tuple(map(float, box)), fill, outline, width))
+
+    def cap(self, box, fill):
+        self.ops.append(("cap", tuple(map(float, box)), fill))
+
+
+def _length(points: list[tuple[float, float]]) -> float:
+    return sum(math.hypot(x1 - x0, y1 - y0) for (x0, y0), (x1, y1) in zip(points, points[1:]))
+
+
+def _prefix(points: list[tuple[float, float]], distance: float) -> list[tuple[float, float]]:
+    out = [points[0]]
+    left = distance
+    for (x0, y0), (x1, y1) in zip(points, points[1:]):
+        seg = math.hypot(x1 - x0, y1 - y0)
+        if seg >= left:
+            f = left / seg if seg else 0.0
+            out.append((x0 + (x1 - x0) * f, y0 + (y1 - y0) * f))
+            return out
+        out.append((x1, y1))
+        left -= seg
+    return out
+
+
+def schedule(ops: list[tuple[Any, ...]]) -> tuple[list[tuple[float, float]], float]:
+    """For each op the (start, end) pen distance at which it appears; fills wait for their outline."""
+    marks: list[tuple[float, float]] = [(0.0, 0.0)] * len(ops)
+    total = 0.0
+    for i, op in enumerate(ops):
+        if op[0] == "line":
+            length = max(1.0, _length(op[1]))
+            marks[i] = (total, total + length)
+            total += length
+    last_end = 0.0
+    for i, op in enumerate(ops):
+        if op[0] == "line":
+            last_end = marks[i][1]
+        elif op[0] == "cap":
+            marks[i] = (last_end, last_end)  # end cap of the previous stroke
+        else:  # a fill shows up when the next stroke (its outline) is finished
+            nxt = next((marks[j][1] for j in range(i + 1, len(ops)) if ops[j][0] == "line"), last_end)
+            marks[i] = (nxt, nxt)
+    return marks, total
+
+
+def replay(draw: ImageDraw.ImageDraw, ops: list[tuple[Any, ...]], progress: float = 1.0,
+           xf: Callable[[float, float], tuple[float, float]] | None = None, scale: float = 1.0,
+           plan: tuple[list[tuple[float, float]], float] | None = None) -> None:
+    """Draw ``ops`` up to ``progress`` (0..1 of the total pen distance) with one pen, in order."""
+    marks, total = plan or schedule(ops)
+    budget = total * max(0.0, progress) if progress < 1.0 else float("inf")
+    tf = xf or (lambda x, y: (x, y))
+
+    def box(b):
+        (x0, y0), (x1, y1) = tf(b[0], b[1]), tf(b[2], b[3])
+        return (min(x0, x1), min(y0, y1), max(x0, x1), max(y0, y1))
+
+    for op, (start, end) in zip(ops, marks):
+        kind = op[0]
+        if kind == "line":
+            if start >= budget:
+                continue
+            pts = op[1] if end <= budget else _prefix(op[1], budget - start)
+            w = max(1, int(round(op[3] * scale)))
+            if len(pts) > 1:
+                draw.line([tf(*p) for p in pts], fill=op[2], width=w, joint="curve")
+            if end > budget:  # rounded pen tip
+                x, y = tf(*pts[-1])
+                r = w / 2.0
+                draw.ellipse((x - r, y - r, x + r, y + r), fill=op[2])
+            continue
+        if end > budget:
+            continue
+        if kind == "cap":
+            draw.ellipse(box(op[1]), fill=op[2])
+        elif kind == "ellipse":
+            draw.ellipse(box(op[1]), fill=op[2], outline=op[3], width=max(1, int(op[4] * scale)))
+        elif kind == "rectangle":
+            draw.rectangle(box(op[1]), fill=op[2], outline=op[3], width=max(1, int(op[4] * scale)))
+        elif kind == "polygon":
+            draw.polygon([tf(*p) for p in op[1]], fill=op[2], outline=op[3], width=max(1, int(op[4] * scale)))
 
 
 # ------------------------------------------------------------------- strokes
@@ -62,7 +166,10 @@ def sketch(draw: ImageDraw.ImageDraw, points: list[tuple[float, float]], width: 
     draw.line(line, fill=fill, width=w, joint="curve")
     r = w / 2.0
     for x, y in (line[0], line[-1]):
-        draw.ellipse((x - r, y - r, x + r, y + r), fill=fill)
+        if isinstance(draw, RecordingDraw):
+            draw.cap((x - r, y - r, x + r, y + r), fill)
+        else:
+            draw.ellipse((x - r, y - r, x + r, y + r), fill=fill)
 
 
 def sketch_rect(draw, box, width, rng, fill=None):
@@ -106,10 +213,16 @@ def paper(size: tuple[int, int], seed: int = 0) -> Image.Image:
 
 
 def draw_world(size: tuple[int, int], scene: dict[str, Any]) -> Image.Image:
+    """The finished scene: paper with all furniture drawn."""
+    return build_world(size, scene)[2]
+
+
+def build_world(size: tuple[int, int], scene: dict[str, Any]) -> tuple[Image.Image, list[tuple[Any, ...]], Image.Image]:
+    """Return (blank paper, recorded furniture strokes, finished picture)."""
     seed = int(scene.get("seed", 0))
-    image = paper(size, seed)
+    blank = paper(size, seed)
     w, h = size
-    draw = ImageDraw.Draw(image)
+    draw = RecordingDraw()
     rng = random.Random(seed)
     ink = max(3.0, h * 0.0032)
     floor = float(scene.get("floor_y", FLOOR_Y)) * h
@@ -123,8 +236,27 @@ def draw_world(size: tuple[int, int], scene: dict[str, Any]) -> Image.Image:
             continue
         x = float(item.get("x", 0.5)) * w
         y = float(item.get("y", FLOOR_Y)) * h
-        fn(draw, x, y, h, float(item.get("w", 0.0)), ink, random.Random(seed + hash(kind) % 997), item)
-    return image
+        fn(draw, x, y, h, float(item.get("w", 0.0)), ink, random.Random(seed + zlib.crc32(kind.encode()) % 997), item)
+    finished = blank.copy()
+    replay(ImageDraw.Draw(finished), draw.ops)
+    return blank, draw.ops, finished
+
+
+def draw_on_frame(frame: Image.Image, ops: list[tuple[Any, ...]], progress: float, cam_x: float, cam_y: float,
+                  zoom: float, world_size: tuple[int, int], plan=None) -> Image.Image:
+    """Replay world-space strokes onto a camera frame (2x supersampled for smooth lines)."""
+    W, H = frame.size
+    ww, wh = world_size
+    layer = Image.new("RGBA", (W * SS, H * SS), (0, 0, 0, 0))
+    cx, cy = cam_x * ww, cam_y * wh
+
+    def xf(x: float, y: float) -> tuple[float, float]:
+        return (((x - cx) * zoom + W / 2.0) * SS, ((y - cy) * zoom + H / 2.0) * SS)
+
+    replay(ImageDraw.Draw(layer), ops, progress, xf, zoom * SS, plan)
+    out = frame.convert("RGBA")
+    out.alpha_composite(layer.reduce(SS))
+    return out.convert("RGB")
 
 
 def _desk(draw, x, y, H, w, ink, rng, item):
@@ -441,19 +573,27 @@ ICONS = ["lightbulb", "question", "exclaim", "clock", "heart", "money", "coin", 
          "star", "check", "cross", "zzz", "sweat", "chart", "book", "phone", "list", "calendar", "fire", "angry", "music"]
 
 
+ICON_DRAW_SECONDS = 0.6
+
+
 def draw_icon(layer: Image.Image, kind: str, center: tuple[float, float], size: float, t: float, shot_t: float,
               delay: float = 0.15, seed: int = 0) -> None:
-    """Composite an icon of radius ``size`` px at ``center`` with a pop-in at the shot start."""
-    scale = _pop(shot_t - delay)
-    if scale <= 0.02 or size < 3:
+    """Composite an icon of radius ``size`` px at ``center``; it draws itself stroke by stroke from ``delay``.
+
+    ``shot_t - delay`` is the time since the icon started drawing.
+    """
+    age = shot_t - delay
+    if age <= 0 or size < 3:
         return
-    R = size * scale * SS
-    bob = math.sin(t * 2.2 + seed) * size * 0.04
+    progress = min(1.0, age / ICON_DRAW_SECONDS)
+    R = size * SS
+    bob = math.sin(t * 2.2 + seed) * size * 0.04 if progress >= 1.0 else 0.0
     canvas_size = int(R * 2.6) + 4
     canvas = Image.new("RGBA", (canvas_size, canvas_size), (0, 0, 0, 0))
-    draw = ImageDraw.Draw(canvas)
+    rec = RecordingDraw()
     w = max(2.0, R * 0.07)
-    _icon(draw, kind, canvas_size / 2.0, R, t, w, random.Random(seed))
+    _icon(rec, kind, canvas_size / 2.0, R, t, w, random.Random(seed))
+    replay(ImageDraw.Draw(canvas), rec.ops, progress)
     small = canvas.reduce(SS)
     layer.alpha_composite(small, (int(center[0] - small.width / 2), int(center[1] + bob - small.height / 2)))
 
@@ -481,9 +621,12 @@ def draw_thought(layer: Image.Image, head: tuple[float, float], icon: str | None
     for fx, fy, r in tail:
         x0, y0 = cx + fx * R * side, cy + fy * R
         sketch_ellipse(draw, (x0 - r * R, y0 - r * R, x0 + r * R, y0 + r * R), w, rng, fill=(255, 255, 255))
-    if icon:
+    icon_progress = min(1.0, max(0.0, (shot_t - 0.45) / ICON_DRAW_SECONDS))
+    if icon and icon_progress > 0:
         inner = Image.new("RGBA", (int(R * 1.6), int(R * 1.6)), (0, 0, 0, 0))
-        _icon(ImageDraw.Draw(inner), icon, R * 0.8, R * 0.55, t, w, rng)
+        rec = RecordingDraw()
+        _icon(rec, icon, R * 0.8, R * 0.55, t, w, rng)
+        replay(ImageDraw.Draw(inner), rec.ops, icon_progress)
         canvas.alpha_composite(inner, (int(cx - R * 0.8), int(cy - R * 0.8)))
     small = canvas.reduce(SS)
     if scale < 0.999:

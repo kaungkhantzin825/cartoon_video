@@ -248,6 +248,7 @@ def main(argv: list[str] | None = None) -> int:
         duration = probe_duration(target)
         note = "" if duration <= window else f"  WARNING: {duration - window:.2f}s longer than its subtitle"
         cue["source"] = target.relative_to(ROOT).as_posix() if target.is_relative_to(ROOT) else str(target)
+        cue.pop("words", None)  # word timings from another voice would be wrong; captions fall back to estimates
         cue["duration"] = round(duration, 3)
         cue["voice"] = f"voxcpm2:{args.voice}"
         cue.pop("rate", None)

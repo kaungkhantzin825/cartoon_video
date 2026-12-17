@@ -326,8 +326,16 @@ def whiteboard_scene(entry: dict[str, Any], scene: dict[str, Any]) -> None:
     entry["furniture"] = furniture
 
     props: list[dict[str, Any]] = []
-    icons = [name for name in (_icon_name(i) for i in scene.get("icons", []) or []) if name]
+    icons: list[str] = []
+    icon_words: dict[int, str] = {}
+    for item in scene.get("icons", []) or []:
+        name = _icon_name(item.get("icon", "") if isinstance(item, dict) else item)
+        if name:
+            if isinstance(item, dict) and item.get("word"):
+                icon_words[len(icons)] = str(item["word"])
+            icons.append(name)
     lead = cast[0] if cast else None
+    first_prop = len(props)
     for k, icon in enumerate(icons[:3]):
         if lead is not None and k == 0 and icon in THOUGHT_ICONS and (
                 lead["action"] in ("think", "sit_think", "facepalm", "sit_stress", "sit", "sit_read", "read", "idle", "shrug", "phone")
@@ -349,7 +357,12 @@ def whiteboard_scene(entry: dict[str, Any], scene: dict[str, Any]) -> None:
             props.append({"type": "icon", "icon": icon, "x": free_x, "y": round(0.57 + 0.07 * (k % 2), 3), "size": 0.042,
                           "delay": 0.2 + 0.25 * k})
             taken.append(free_x)
+    for k, prop in enumerate(props[first_prop:]):
+        prop.pop("delay", None)  # timing comes from the spoken words (see SceneRenderer)
+        if k in icon_words:
+            prop["word"] = icon_words[k]
     entry["props"] = props
+    entry["draw_on"] = round(min(2.0, max(1.0, entry["duration"] * 0.22)), 2)
     entry["shots"] = whiteboard_shots(entry["duration"], cast)
 
 

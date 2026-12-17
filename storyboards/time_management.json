@@ -1,24 +1,173 @@
 {
   "title": "အချိန် မလောက်တဲ့ လူငယ်",
   "character_style": "whiteboard",
-  "format": {"width": 1080, "height": 1920, "fps": 30, "target_duration_sec": 36.0, "language": "my"},
+  "format": {
+    "width": 1080,
+    "height": 1920,
+    "fps": 30,
+    "target_duration_sec": 36.0,
+    "language": "my"
+  },
   "scenes": [
-    {"scene_id": "scene_01", "start_sec": 0, "end_sec": 9, "background": "office_room",
-     "characters": [{"id": "young_man", "position": "center_left", "action": "sit_at_desk_stressed", "expression": "worried"}],
-     "subtitle": {"start_sec": 0.3, "end_sec": 8.6, "text": "အလုပ်တွေ အများကြီး ရှိပေမယ့် အချိန်က ဘယ်တော့မှ မလောက်ဘူး", "impact_word": "အချိန်"},
-     "icons": ["clock", "sweat"], "furniture": ["desk", "chair"], "sfx": [{"time_sec": 0.5, "cue": "clock_tick_whoosh"}]},
-    {"scene_id": "scene_02", "start_sec": 9, "end_sec": 18, "background": "home_room",
-     "characters": [{"id": "young_man", "position": "center", "action": "look_at_phone", "expression": "happy"}],
-     "subtitle": {"start_sec": 9.3, "end_sec": 17.6, "text": "ဖုန်းလေး ခဏကြည့်မယ် ဆိုပြီး နာရီပေါင်းများစွာ ကုန်သွားတယ်", "impact_word": "နာရီပေါင်းများစွာ"},
-     "icons": ["phone", "zzz"], "furniture": ["window", "plant"], "sfx": []},
-    {"scene_id": "scene_03", "start_sec": 18, "end_sec": 27, "background": "meeting_room",
-     "characters": [{"id": "mentor_woman", "position": "left", "action": "present_at_board", "expression": "calm"},
-                    {"id": "young_man", "position": "far_left", "action": "think", "expression": "worried", "color": "#d8342c"}],
-     "subtitle": {"start_sec": 18.3, "end_sec": 26.6, "text": "ဒါနဲ့ အရေးကြီးတာကို အရင်လုပ်ဖို့ to-do list ရေးတတ်လာတယ်", "impact_word": "အရေးကြီးတာ"},
-     "icons": ["list", "lightbulb"], "furniture": ["board"], "sfx": [{"time_sec": 19, "cue": "sparkle"}]},
-    {"scene_id": "scene_04", "start_sec": 27, "end_sec": 36, "background": "success_stairs",
-     "characters": [{"id": "young_man", "position": "left", "action": "cheer", "expression": "excited"}],
-     "subtitle": {"start_sec": 27.3, "end_sec": 35.6, "text": "အခုတော့ အလုပ်တွေ ပြီးတဲ့အပြင် ပျော်ရွှင်တဲ့ အချိန်တွေလည်း ရလာတယ်", "impact_word": "ပျော်ရွှင်"},
-     "icons": ["trophy", "star"], "furniture": ["stairs"], "sfx": [{"time_sec": 27.5, "cue": "sparkle_chime"}]}
+    {
+      "scene_id": "scene_01",
+      "start_sec": 0,
+      "end_sec": 9,
+      "background": "office_room",
+      "characters": [
+        {
+          "id": "young_man",
+          "position": "center_left",
+          "action": "sit_at_desk_stressed",
+          "expression": "worried"
+        }
+      ],
+      "subtitle": {
+        "start_sec": 0.3,
+        "end_sec": 8.6,
+        "text": "အလုပ်တွေ အများကြီး ရှိပေမယ့် အချိန်က ဘယ်တော့မှ မလောက်ဘူး",
+        "impact_word": "အချိန်"
+      },
+      "icons": [
+        {
+          "icon": "clock",
+          "word": "အချိန်က"
+        },
+        {
+          "icon": "sweat",
+          "word": "မလောက်ဘူး"
+        }
+      ],
+      "furniture": [
+        "desk",
+        "chair"
+      ],
+      "sfx": [
+        {
+          "time_sec": 0.5,
+          "cue": "clock_tick_whoosh"
+        }
+      ]
+    },
+    {
+      "scene_id": "scene_02",
+      "start_sec": 9,
+      "end_sec": 18,
+      "background": "home_room",
+      "characters": [
+        {
+          "id": "young_man",
+          "position": "center",
+          "action": "look_at_phone",
+          "expression": "happy"
+        }
+      ],
+      "subtitle": {
+        "start_sec": 9.3,
+        "end_sec": 17.6,
+        "text": "ဖုန်းလေး ခဏကြည့်မယ် ဆိုပြီး နာရီပေါင်းများစွာ ကုန်သွားတယ်",
+        "impact_word": "နာရီပေါင်းများစွာ"
+      },
+      "icons": [
+        {
+          "icon": "phone",
+          "word": "ဖုန်းလေး"
+        },
+        {
+          "icon": "zzz",
+          "word": "ကုန်သွားတယ်"
+        }
+      ],
+      "furniture": [
+        "window",
+        "plant"
+      ],
+      "sfx": []
+    },
+    {
+      "scene_id": "scene_03",
+      "start_sec": 18,
+      "end_sec": 27,
+      "background": "meeting_room",
+      "characters": [
+        {
+          "id": "mentor_woman",
+          "position": "left",
+          "action": "present_at_board",
+          "expression": "calm"
+        },
+        {
+          "id": "young_man",
+          "position": "far_left",
+          "action": "think",
+          "expression": "worried",
+          "color": "#d8342c"
+        }
+      ],
+      "subtitle": {
+        "start_sec": 18.3,
+        "end_sec": 26.6,
+        "text": "ဒါနဲ့ အရေးကြီးတာကို အရင်လုပ်ဖို့ to-do list ရေးတတ်လာတယ်",
+        "impact_word": "အရေးကြီးတာ"
+      },
+      "icons": [
+        {
+          "icon": "list",
+          "word": "to-do"
+        },
+        {
+          "icon": "lightbulb",
+          "word": "ရေးတတ်လာတယ်"
+        }
+      ],
+      "furniture": [
+        "board"
+      ],
+      "sfx": [
+        {
+          "time_sec": 19,
+          "cue": "sparkle"
+        }
+      ]
+    },
+    {
+      "scene_id": "scene_04",
+      "start_sec": 27,
+      "end_sec": 36,
+      "background": "success_stairs",
+      "characters": [
+        {
+          "id": "young_man",
+          "position": "left",
+          "action": "cheer",
+          "expression": "excited"
+        }
+      ],
+      "subtitle": {
+        "start_sec": 27.3,
+        "end_sec": 35.6,
+        "text": "အခုတော့ အလုပ်တွေ ပြီးတဲ့အပြင် ပျော်ရွှင်တဲ့ အချိန်တွေလည်း ရလာတယ်",
+        "impact_word": "ပျော်ရွှင်"
+      },
+      "icons": [
+        {
+          "icon": "trophy",
+          "word": "ပြီးတဲ့အပြင်"
+        },
+        {
+          "icon": "star",
+          "word": "ပျော်ရွှင်တဲ့"
+        }
+      ],
+      "furniture": [
+        "stairs"
+      ],
+      "sfx": [
+        {
+          "time_sec": 27.5,
+          "cue": "sparkle_chime"
+        }
+      ]
+    }
   ]
 }

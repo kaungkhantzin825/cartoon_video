@@ -192,7 +192,7 @@ function showScript() {
         <input data-i="${i}" data-k="impact_word" value="${esc(s.subtitle.impact_word)}" placeholder="အဝါရောင် စကားလုံး" style="border-color:#f0c030">
       </div>
       <div class="cast">${s.characters.map(c => `👤 ${esc(c.id)} — ${esc(c.action)} (${esc(c.expression)})`).join(" · ")}
-        ${(s.icons || []).length ? " · 💡 " + s.icons.map(esc).join(", ") : ""}${(s.furniture || []).length ? " · 🪑 " + s.furniture.map(esc).join(", ") : ""}</div>
+        ${(s.icons || []).length ? " · 💡 " + s.icons.map(i => typeof i === "object" ? esc(i.icon) + (i.word ? " @" + esc(i.word) : "") : esc(i)).join(", ") : ""}${(s.furniture || []).length ? " · 🪑 " + s.furniture.map(esc).join(", ") : ""}</div>
     </div>`).join("");
 }
 

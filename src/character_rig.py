@@ -823,16 +823,19 @@ def draw_prop(
         source = anchors.get(str(prop.get("from", "")))
         seed_val = int(prop.get("seed", sum(map(ord, str(prop.get("icon", "")))) + 7))
         delay = float(prop.get("delay", 0.15))
+        clock = shot_t
+        if "_at" in prop and scene_t is not None:  # appears when its word is spoken (once per scene)
+            clock, delay = scene_t, float(prop["_at"])
         if kind == "thought":
             if source is None:
                 return
             side = int(prop.get("side", 1))
-            whiteboard.draw_thought(layer, source.head, prop.get("icon"), size * 1.25, t, shot_t - delay + 0.1, side, seed_val)
+            whiteboard.draw_thought(layer, source.head, prop.get("icon"), size * 1.25, t, clock - delay + 0.1, side, seed_val)
             return
         if source is not None:
             off = prop.get("offset", [0.07, -0.08])
             sx, sy = source.head[0] + float(off[0]) * unit, source.head[1] + float(off[1]) * unit
-        whiteboard.draw_icon(layer, str(prop.get("icon", "star")), (sx, sy), size, t, shot_t, delay, seed_val)
+        whiteboard.draw_icon(layer, str(prop.get("icon", "star")), (sx, sy), size, t, clock, delay, seed_val)
         return
 
     if kind == "thread_link":

@@ -94,6 +94,71 @@ class SceneRenderer:
         self._vignette: np.ndarray | None = None
         self._background_only = False
         self.character_styles = dict(storyboard.get("characters", {}) or {})
+        self._wb_parts: dict[tuple[Any, ...], tuple[Any, ...]] = {}
+        self._resolve_prop_times()
+
+    # --------------------------------------------------------- word timing
+
+    def _scene_words(self, scene: dict[str, Any]) -> tuple[list[tuple[float, str]], list[tuple[float, float, str]]]:
+        """Spoken words in a scene as (time from scene start, text), plus the voice cues without word data."""
+        s0 = float(scene["start"])
+        s1 = s0 + float(scene["duration"])
+        words: list[tuple[float, str]] = []
+        plain: list[tuple[float, float, str]] = []
+        for cue in (self.storyboard.get("audio", {}) or {}).get("voiceover", []) or []:
+            start = float(cue.get("start", 0.0))
+            if not (s0 - 0.5 <= start < s1):
+                continue
+            if cue.get("words"):
+                words += [(start + float(w[0]) - s0, str(w[2])) for w in cue["words"]]
+            else:
+                plain.append((start - s0, float(cue.get("duration", 1.0)), str(cue.get("text", ""))))
+        return words, plain
+
+    def _resolve_prop_times(self) -> None:
+        """Give icon/thought props an ``_at`` time (seconds from scene start): when their word is spoken.
+
+        A prop's ``"word"`` picks the word; without it the first icon comes with the first word (after
+        the scene has drawn itself) and later ones with the subtitle's impact word.
+        """
+        subtitles = self.storyboard.get("subtitles", []) or []
+        for scene in self.scenes:
+            props = [p for p in scene.get("props", []) or [] if p.get("type") in ("icon", "thought")]
+            if not props:
+                continue
+            s0 = float(scene["start"])
+            s1 = s0 + float(scene["duration"])
+            words, plain = self._scene_words(scene)
+            impact = next((str(s.get("impact", "")) for s in subtitles
+                           if s0 - 0.5 <= float(s.get("start", 0.0)) < s1 and s.get("impact")), "")
+            drawn = float(scene.get("draw_on", 0.0)) * 0.8 if str(scene.get("environment", "")) == "whiteboard" else 0.0
+
+            def find(target: str) -> float | None:
+                target = target.replace(" ", "")
+                if not target:
+                    return None
+                for at, text in words:
+                    text = text.replace(" ", "")
+                    if target in text or (len(text) >= 2 and text in target):
+                        return at
+                for at, dur, text in plain:  # no word timing: place by position in the sentence
+                    flat = text.replace(" ", "")
+                    if target in flat:
+                        return at + dur * flat.index(target) / max(1, len(flat))
+                return None
+
+            for k, prop in enumerate(props):
+                if "at" in prop:
+                    prop["_at"] = float(prop["at"])
+                    continue
+                at = find(str(prop.get("word", "")))
+                if at is None and k > 0 and impact:
+                    at = find(impact)
+                if at is None:
+                    first = words[0][0] if words else (plain[0][0] if plain else 0.3)
+                    span = (words[-1][0] - first) if len(words) > 1 else (plain[0][1] if plain else 2.0)
+                    at = first + span * k / max(1, len(props))
+                prop["_at"] = round(max(drawn if k == 0 else 0.0, at), 3)
 
     def _normalize_scenes(self, raw_scenes: list[dict[str, Any]]) -> list[dict[str, Any]]:
         scenes: list[dict[str, Any]] = []
@@ -3553,6 +3618,16 @@ class SceneRenderer:
 
         return image
 
+    def _world_key(self, scene: dict[str, Any]) -> tuple[Any, ...]:
+        return (
+            str(scene.get("id", "scene")),
+            int(scene.get("seed", 0)),
+            str(scene.get("environment", "terrain")),
+            str(scene.get("variant", "")),
+            self.world_size,
+            bool(scene.get("background_only")),
+        )
+
     def _scene_world(self, scene: dict[str, Any]) -> Image.Image:
         key = (
             str(scene.get("id", "scene")),
@@ -3578,9 +3653,10 @@ class SceneRenderer:
     def _build_scene_world(self, scene: dict[str, Any], key: tuple[Any, ...]) -> Image.Image:
         environment = str(scene.get("environment", "terrain")).lower()
         if environment == "whiteboard":
-            from src.whiteboard import draw_world
+            from src.whiteboard import build_world, schedule
 
-            world = draw_world(self.world_size, scene)
+            blank, ops, world = build_world(self.world_size, scene)
+            self._wb_parts[key] = (blank, ops, schedule(ops))
             self._world_cache[key] = world
             return world
         if environment == "ship":
@@ -3849,7 +3925,21 @@ class SceneRenderer:
         else:
             world = self._scene_world(scene)
         camera = self._camera_state(scene, local_time)
+        drawing = None
+        if image_path is None and str(scene.get("environment", "")).lower() == "whiteboard":
+            # the scene draws itself, one pen stroke after another
+            draw_on = float(scene.get("draw_on", 0.0))
+            parts = self._wb_parts.get(self._world_key(scene))
+            if parts and draw_on > 0 and local_time < draw_on:
+                drawing = (parts, local_time / draw_on)
+                world = parts[0]
         frame = self._apply_camera(world, camera, scene)
+        if drawing is not None:
+            from src.whiteboard import draw_on_frame
+
+            (blank, ops, plan), progress = drawing
+            eased = 1.0 - (1.0 - progress) ** 1.6
+            frame = draw_on_frame(frame, ops, eased, camera.x, camera.y, max(0.8, camera.zoom), world.size, plan)
         if image_path is None and (scene.get("cast") or scene.get("props")):
             frame = self._draw_cast(frame, world.size, camera, scene, local_time, timestamp)
         uses_plate = image_path is not None or bool(scene.get("background_image") and world is not None

@@ -36,9 +36,20 @@ def probe_duration(path: Path) -> float:
     return float(result.stdout.strip())
 
 
-async def render_line(text: str, voice: str, rate: str, path: Path) -> None:
-    communicator = edge_tts.Communicate(text, voice=voice, rate=rate)
-    await communicator.save(str(path))
+async def render_line(text: str, voice: str, rate: str, path: Path) -> list[list]:
+    """Write the MP3 and return word timings [[start_s, duration_s, text], ...] within it."""
+    try:
+        communicator = edge_tts.Communicate(text, voice=voice, rate=rate, boundary="WordBoundary")
+    except TypeError:  # older edge-tts: no word timings
+        communicator = edge_tts.Communicate(text, voice=voice, rate=rate)
+    words: list[list] = []
+    with path.open("wb") as handle:
+        async for chunk in communicator.stream():
+            if chunk["type"] == "audio":
+                handle.write(chunk["data"])
+            elif chunk["type"] == "WordBoundary":
+                words.append([round(chunk["offset"] / 1e7, 3), round(chunk["duration"] / 1e7, 3), chunk["text"]])
+    return words
 
 
 async def generate(storyboard_path: Path, output_storyboard: Path, voice: str, out_dir: Path) -> int:
@@ -59,8 +70,9 @@ async def generate(storyboard_path: Path, output_storyboard: Path, voice: str, o
         target = out_dir / f"{stem}_line_{index:02d}.mp3"
         duration = 0.0
         selected_rate = rates[0]
+        words: list[list] = []
         for rate in rates:
-            await render_line(text, voice, rate, target)
+            words = await render_line(text, voice, rate, target)
             duration = probe_duration(target)
             selected_rate = rate
             if duration <= window + 0.05:
@@ -69,9 +81,13 @@ async def generate(storyboard_path: Path, output_storyboard: Path, voice: str, o
         cue["duration"] = round(max(0.2, duration), 3)
         cue["voice"] = voice
         cue["rate"] = selected_rate
+        if words:
+            cue["words"] = words  # exact per-word timing for captions and icons
+        else:
+            cue.pop("words", None)
         print(
             f"line {index:02d}: {duration:6.2f}s  window={window:5.2f}s  "
-            f"rate={selected_rate}  {target.name}"
+            f"rate={selected_rate}  words={len(words):2d}  {target.name}"
         )
 
     output_storyboard.write_text(

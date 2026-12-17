@@ -452,6 +452,46 @@ class SubtitleEngine:
         impact = impact.strip()
         return impact in token or (len(token) >= 3 and token in impact)
 
+    def _voice_words(self, cue: dict[str, Any]) -> list[tuple[float, float, str]] | None:
+        """Absolute (start, end, text) of each spoken word of the voice cue matching this subtitle."""
+        start = float(cue.get("start", 0.0))
+        best, best_gap = None, config.PHRASE_VOICE_MATCH
+        for voice in self.voice_cues:
+            gap = abs(float(voice.get("start", -99.0)) - start)
+            if gap <= best_gap:
+                best, best_gap = voice, gap
+        if best is None or not best.get("words"):
+            return None
+        v0 = float(best.get("start", start))
+        return [(v0 + float(w[0]), v0 + float(w[0]) + float(w[1]), str(w[2])) for w in best["words"]]
+
+    @staticmethod
+    def _token_times(tokens: list[str], words: list[tuple[float, float, str]]) -> list[float]:
+        """When each caption token starts, mapped through character positions onto the spoken words."""
+        def size(text: str) -> int:
+            return len(text.replace(" ", ""))
+
+        bounds = []
+        cursor = 0
+        for w_start, w_end, text in words:
+            n = max(1, size(text))
+            bounds.append((cursor, cursor + n, w_start, w_end))
+            cursor += n
+        total_words = max(1, cursor)
+        total_tokens = max(1, sum(size(tok) for tok in tokens))
+        times = []
+        pos = 0
+        for token in tokens:
+            target = pos * total_words / total_tokens
+            for c0, c1, w_start, w_end in bounds:
+                if target < c1:
+                    times.append(w_start + (w_end - w_start) * max(0.0, target - c0) / (c1 - c0))
+                    break
+            else:
+                times.append(bounds[-1][3])
+            pos += size(token)
+        return times
+
     def _build_phrases(self) -> list[Phrase]:
         phrases: list[Phrase] = []
         for cue in self.subtitles:
@@ -471,6 +511,15 @@ class SubtitleEngine:
             weights = [len(token) + 3 for token in tokens]
             total = float(sum(weights))
             impact = normalize_text(str(cue.get("impact", cue.get("impact_word", "")) or ""))
+            words = self._voice_words(cue)
+            if words:  # real word timing from the TTS: each phrase appears exactly when it is spoken
+                starts = self._token_times(tokens, words)
+                for index, token in enumerate(tokens):
+                    start = max(cue_start, starts[index])
+                    end = (min(cue_end, max(start + 0.8, words[-1][1] + 1.2)) if index == len(tokens) - 1
+                           else max(start + 0.12, starts[index + 1]))
+                    phrases.append(Phrase(start, end, token, self._is_impact(token, impact), cue_end))
+                continue
             cursor = speak_start
             for index, (token, weight) in enumerate(zip(tokens, weights)):
                 start = cue_start if index == 0 else cursor
