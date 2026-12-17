@@ -229,7 +229,7 @@ def build_shots(duration: float, cast: list[dict[str, Any]], camera: dict[str, A
     return shots
 
 
-def convert(spec: dict[str, Any], story_id: str) -> dict[str, Any]:
+def convert(spec: dict[str, Any], story_id: str, stickman: bool = False) -> dict[str, Any]:
     fmt = spec.get("format", {}) or {}
     scenes_in = spec.get("scenes", []) or []
     duration = float(fmt.get("target_duration_sec", max((float(s.get("end_sec", 0)) for s in scenes_in), default=10.0)))
@@ -344,6 +344,12 @@ def convert(spec: dict[str, Any], story_id: str) -> dict[str, Any]:
             out["audio"]["sfx"].append({"start": at, "duration": round(length, 2), "type": kind,
                                         "gain_db": float(cue.get("gain_db", -8.0)) - 2.0, "seed": 900 + index * 10 + k,
                                         "cue": cue.get("cue", "")})
+    if stickman or str(spec.get("character_style", "")).lower() == "stickman":
+        for style in out["characters"].values():
+            style["body"] = "stick"
+            style["longyi"] = False
+            if not any("school" in str(s.get("background", "")).lower() for s in scenes_in):
+                style.pop("bag", None)
     return out
 
 
@@ -351,6 +357,7 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Convert a story spec into a renderable storyboard.")
     parser.add_argument("spec")
     parser.add_argument("--out", default=None, help="Default: <spec>_render.json next to the spec")
+    parser.add_argument("--stickman", action="store_true", help="Plain stick bodies (also: \"character_style\": \"stickman\" in the spec)")
     args = parser.parse_args(argv)
     spec_path = Path(args.spec)
     if not spec_path.is_absolute():
@@ -362,7 +369,7 @@ def main(argv: list[str] | None = None) -> int:
     out_path = Path(args.out) if args.out else spec_path.with_name(f"{spec_path.stem}_render.json")
     if not out_path.is_absolute():
         out_path = ROOT / out_path
-    data = convert(spec, spec_path.stem)
+    data = convert(spec, spec_path.stem, stickman=args.stickman)
     out_path.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     shots = sum(len(scene["shots"]) for scene in data["scenes"])
     print(f"wrote {out_path.relative_to(ROOT).as_posix() if out_path.is_relative_to(ROOT) else out_path}: "

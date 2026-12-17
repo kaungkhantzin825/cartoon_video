@@ -23,3 +23,6 @@ example_video/
 Thumbs.db
 .vscode/
 .idea/
+
+# Secrets (Gemini API key etc.)
+.env

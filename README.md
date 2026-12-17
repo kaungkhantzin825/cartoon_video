@@ -58,6 +58,26 @@ Install FFmpeg if needed, then reopen the terminal:
 winget install Gyan.FFmpeg
 ```
 
+## Stickman Video Studio (UI)
+
+Double-click `run_ui.bat`. It creates `.venv` on first run, installs the packages and opens http://127.0.0.1:7860.
+
+1. Paste a Gemini API key from aistudio.google.com (saved to `.env`, which git ignores).
+2. Write a story, choose length and style (Stickman or Cartoon), press **AI script**. Gemini writes the scenes, Burmese narration, impact words, actions and sounds.
+3. Edit the narration if needed, then:
+   - **Fast draft** – 540x960 / 15 fps, about 3 minutes for a 45 s video.
+   - **Full HD** – 1080x1920 / 30 fps, about 13 minutes per minute of video.
+   - **Send to Kaggle** – commits `storyboards/<name>.json`, `<name>_render.json` and the voice MP3s, then `git push`. In the notebook: `git pull`, `STORY = "<name>_render"`, then AI backgrounds, render and download.
+
+Command-line version of the same steps:
+
+```bash
+python scripts/ai_script.py --story-file story.txt --name lazy_boy --duration 60   # add --cartoon for clothed characters
+python scripts/spec_to_storyboard.py storyboards/lazy_boy.json
+python scripts/generate_myanmar_voice.py --storyboard storyboards/lazy_boy_render.json
+python main.py --storyboard storyboards/lazy_boy_render.json --full
+```
+
 ## Render commands
 
 Preview (fast, 3 seconds):
@@ -212,7 +232,7 @@ Characters are 2D cut-out figures in the style of the reference video (round whi
 - Positions are 0–1 in world space: `x`, `y` = where the feet touch the ground, `h` = body height. `move` is world units per second over the whole scene, so motion continues across cuts.
 - `action`: idle, talk, walk, run, jump, sneak, push, pull, wrap, point, dismiss, cheer, wave, scold, offer, look_down, shocked, sip, sit_sip, hold, blasted.
 - `mouth`: smile, smirk, grin, frown, flat, open, shout, o, talk (animated), shout_talk. `expression`: neutral, angry, annoyed, worried, shocked, smug, sneaky, greedy.
-- Style keys: `shirt`, `pattern`, `longyi` (or `false`), `hat` (topknot, hair, long, bun, cap, helmet, cone, crown), `hat_color`, `moustache`, `width`, `hold` (spear, cup, snack), `bag` (school bag colour).
+- Style keys: `body` (`stick` for a plain stickman), `shirt`, `pattern`, `longyi` (or `false`), `hat` (topknot, hair, long, bun, cap, helmet, cone, crown), `hat_color`, `moustache`, `width`, `hold` (spear, cup, snack), `bag` (school bag colour).
 - A shot's `act` changes characters for that shot only (`{"hidden": true}` hides one); `hide_props` hides named props.
 - Props: `thread_ball` (`roll`, `spin`, `thread` 0–1), `thread_link` (yellow thread from a character's hand), `coins`, `keg` (sparking fuse), `puddle` (rain ripples), `campfire`, `explosion`.
 - Scene `"weather"`: `drizzle`, `rain` or `storm` (rain streaks; storm adds lightning). SFX types include `rain`, `splash`, `thunder`, `wind`, `bell`.

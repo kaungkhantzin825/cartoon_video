@@ -342,6 +342,7 @@ class CharacterStyle:
     hold: str | None = None
     skin: tuple[int, int, int] = SKIN
     bag: tuple[int, int, int] | None = None
+    body: str = "clothed"  # "stick" = plain stickman: line torso, no shirt or longyi
 
     @classmethod
     def from_dict(cls, data: dict[str, Any]) -> "CharacterStyle":
@@ -356,6 +357,9 @@ class CharacterStyle:
         style.hold = data.get("hold")
         style.skin = _rgb(data.get("skin"), SKIN)
         style.bag = _rgb(data.get("bag"), (60, 90, 160)) if data.get("bag") else None
+        style.body = str(data.get("body", "clothed"))
+        if style.body == "stick":
+            style.longyi = None
         return style
 
 
@@ -513,9 +517,13 @@ class CharacterPainter:
             draw.rounded_rectangle((bx - bw / 2, by - bh / 2, bx + bw / 2, by + bh / 2), radius=bw * 0.25,
                                    fill=st.bag, outline=INK, width=outline)
             draw.line([(bx - bw * 0.3, by - bh * 0.1), (bx + bw * 0.3, by - bh * 0.1)], fill=_mix(st.bag, INK, 0.4), width=outline)
-        body = along(0.0, half_hip) + along(1.0, half_shoulder)[::-1]
-        draw.polygon(body, fill=st.shirt, outline=INK, width=outline)
-        for start_frac in (0.18, 0.42, 0.66):
+        if st.body == "stick":
+            draw.line([hip, neck], fill=INK, width=int(line * 1.15))
+            draw.ellipse((hip[0] - line * 0.58, hip[1] - line * 0.58, hip[0] + line * 0.58, hip[1] + line * 0.58), fill=INK)
+        else:
+            body = along(0.0, half_hip) + along(1.0, half_shoulder)[::-1]
+            draw.polygon(body, fill=st.shirt, outline=INK, width=outline)
+        for start_frac in ((0.18, 0.42, 0.66) if st.body != "stick" else ()):
             band = along(start_frac, half_hip + (half_shoulder - half_hip) * start_frac) + along(
                 start_frac + 0.08, half_hip + (half_shoulder - half_hip) * (start_frac + 0.08)
             )[::-1]
