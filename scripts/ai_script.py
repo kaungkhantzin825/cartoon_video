@@ -2,8 +2,8 @@
 
 The output is the spec format that ``spec_to_storyboard.py`` converts into a
 renderable storyboard. The API key comes from ``--api-key``, the
-``GEMINI_API_KEY`` environment variable, or a ``.env`` file in the project
-root (``GEMINI_API_KEY=...``). Never commit the key.
+``GEMINI_API_KEY`` environment variable, a ``.env`` file in the project
+root (``GEMINI_API_KEY=...``), or the built-in DEFAULT_API_KEY.
 
     python scripts/ai_script.py --story-file my_story.txt --name my_story --duration 60
     python scripts/spec_to_storyboard.py storyboards/my_story.json
@@ -25,6 +25,8 @@ from typing import Any
 ROOT = Path(__file__).resolve().parents[1]
 API_URL = "https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
 DEFAULT_MODEL = "gemini-flash-latest"
+# Built-in key (the owner chose to publish it). GEMINI_API_KEY in the environment or .env overrides it.
+DEFAULT_API_KEY = "AIzaSyCC1R38SEFYutxBiF1QvKgOs8bVxNAvoJ4"
 MODELS = ["gemini-flash-latest", "gemini-pro-latest", "gemini-2.5-flash", "gemini-2.5-pro"]
 
 PROMPT = """You are a storyboard writer for short vertical Burmese cartoon videos (stickman style, TikTok/Facebook reels).
@@ -81,7 +83,7 @@ def load_api_key(explicit: str | None = None) -> str:
         for line in env_file.read_text(encoding="utf-8").splitlines():
             if line.strip().startswith("GEMINI_API_KEY="):
                 return line.split("=", 1)[1].strip().strip('"').strip("'")
-    return ""
+    return DEFAULT_API_KEY
 
 
 def save_api_key(key: str) -> None:
