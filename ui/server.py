@@ -255,7 +255,7 @@ class Handler(BaseHTTPRequestHandler):
                     raise ValueError("ပုံပြင် ပိုရေးပေးပါ (story is too short)")
                 spec = ai_script.write_script(story, float(data.get("duration", 60)), None,
                                               str(data.get("model") or ai_script.DEFAULT_MODEL),
-                                              stickman=data.get("style", "stickman") == "stickman")
+                                              style=str(data.get("style", "whiteboard")))
                 self._json({"spec": spec})
             elif self.path == "/api/save":
                 name = str(data.get("name", "")).strip().lower()

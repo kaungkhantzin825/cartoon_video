@@ -1,0 +1,512 @@
+{
+  "version": 1,
+  "title": "အချိန် မလောက်တဲ့ လူငယ်",
+  "width": 1080,
+  "height": 1920,
+  "fps": 30,
+  "duration": 36.0,
+  "safe_zone": {
+    "top": 160,
+    "bottom": 240,
+    "left": 96,
+    "right": 96
+  },
+  "subtitle_mode": "phrase",
+  "characters": {
+    "young_man": {
+      "body": "clothed",
+      "longyi": false,
+      "skin": "#ffffff",
+      "hat": "none",
+      "hat_color": "#1d1b18",
+      "shirt": "#d8342c",
+      "pattern": "#d8342c"
+    },
+    "mother": {
+      "body": "stick",
+      "longyi": false,
+      "skin": "#ffffff",
+      "hat": "long",
+      "hat_color": "#1d1b18"
+    }
+  },
+  "ai_style": {
+    "style": "3D rendered cartoon background, Unreal Engine style, cinematic lighting, highly detailed, Myanmar, empty scene, no people",
+    "negative": "people, person, man, woman, child, character, crowd, face, text, letters, watermark, logo",
+    "backgrounds": {},
+    "seed": 6450
+  },
+  "scenes": [
+    {
+      "id": "scene_01",
+      "start": 0.0,
+      "duration": 9.0,
+      "environment": "whiteboard",
+      "seed": 501,
+      "cast": [
+        {
+          "id": "young_man",
+          "style": "young_man",
+          "x": 0.428,
+          "y": 0.84,
+          "h": 0.22,
+          "face": "right",
+          "action": "sit_stress",
+          "mouth": "smile",
+          "expression": "worried"
+        }
+      ],
+      "props": [
+        {
+          "type": "thought",
+          "from": "young_man",
+          "icon": "clock",
+          "size": 0.042,
+          "side": 1
+        },
+        {
+          "type": "icon",
+          "from": "young_man",
+          "icon": "sweat",
+          "offset": [
+            -0.055,
+            -0.02
+          ],
+          "size": 0.025,
+          "delay": 0.35
+        }
+      ],
+      "shots": [
+        {
+          "duration": 3.0,
+          "focus": [
+            0.5,
+            0.711
+          ],
+          "zoom": [
+            1.3,
+            1.3390000000000002
+          ],
+          "screen_y": 0.5
+        },
+        {
+          "duration": 3.0,
+          "focus": [
+            0.428,
+            0.724
+          ],
+          "zoom": [
+            1.45,
+            1.4935
+          ],
+          "screen_y": 0.5
+        },
+        {
+          "focus": [
+            0.5,
+            0.715
+          ],
+          "zoom": [
+            1.34,
+            1.3802
+          ],
+          "screen_y": 0.5
+        }
+      ],
+      "furniture": [
+        {
+          "type": "chair",
+          "x": 0.423,
+          "seat": 0.037,
+          "back": "left"
+        },
+        {
+          "type": "desk",
+          "x": 0.558,
+          "w": 0.2,
+          "top": 0.088,
+          "on": [
+            "papers"
+          ]
+        },
+        {
+          "type": "papers",
+          "x": 0.508,
+          "y": 0.86
+        }
+      ]
+    },
+    {
+      "id": "scene_02",
+      "start": 9.0,
+      "duration": 9.0,
+      "environment": "whiteboard",
+      "seed": 502,
+      "cast": [
+        {
+          "id": "young_man",
+          "style": "young_man",
+          "x": 0.5,
+          "y": 0.84,
+          "h": 0.22,
+          "face": "right",
+          "action": "phone",
+          "mouth": "grin",
+          "expression": "neutral"
+        }
+      ],
+      "props": [
+        {
+          "type": "thought",
+          "from": "young_man",
+          "icon": "phone",
+          "size": 0.042,
+          "side": 1
+        },
+        {
+          "type": "icon",
+          "from": "young_man",
+          "icon": "zzz",
+          "offset": [
+            -0.06,
+            -0.06
+          ],
+          "size": 0.04,
+          "delay": 0.35
+        }
+      ],
+      "shots": [
+        {
+          "duration": 3.0,
+          "focus": [
+            0.5,
+            0.711
+          ],
+          "zoom": [
+            1.3,
+            1.3390000000000002
+          ],
+          "screen_y": 0.5
+        },
+        {
+          "duration": 3.0,
+          "focus": [
+            0.5,
+            0.724
+          ],
+          "zoom": [
+            1.45,
+            1.4935
+          ],
+          "screen_y": 0.5
+        },
+        {
+          "focus": [
+            0.5,
+            0.715
+          ],
+          "zoom": [
+            1.34,
+            1.3802
+          ],
+          "screen_y": 0.5
+        }
+      ],
+      "furniture": [
+        {
+          "type": "window",
+          "x": 0.68
+        },
+        {
+          "type": "plant",
+          "x": 0.73
+        }
+      ]
+    },
+    {
+      "id": "scene_03",
+      "start": 18.0,
+      "duration": 9.0,
+      "environment": "whiteboard",
+      "seed": 503,
+      "cast": [
+        {
+          "id": "mentor_woman",
+          "style": "mother",
+          "x": 0.456,
+          "y": 0.84,
+          "h": 0.25,
+          "face": "right",
+          "action": "present",
+          "mouth": "smile",
+          "expression": "neutral"
+        },
+        {
+          "id": "young_man",
+          "style": "young_man",
+          "x": 0.3,
+          "y": 0.84,
+          "h": 0.22,
+          "face": "right",
+          "action": "think",
+          "mouth": "smile",
+          "expression": "worried"
+        }
+      ],
+      "props": [
+        {
+          "type": "icon",
+          "icon": "list",
+          "x": 0.57,
+          "y": 0.57,
+          "size": 0.042,
+          "delay": 0.2
+        },
+        {
+          "type": "icon",
+          "from": "mentor_woman",
+          "icon": "lightbulb",
+          "offset": [
+            0.0,
+            -0.13
+          ],
+          "size": 0.04,
+          "delay": 0.35
+        }
+      ],
+      "shots": [
+        {
+          "duration": 3.0,
+          "focus": [
+            0.5,
+            0.711
+          ],
+          "zoom": [
+            1.3,
+            1.3390000000000002
+          ],
+          "screen_y": 0.5
+        },
+        {
+          "duration": 3.0,
+          "focus": [
+            0.456,
+            0.724
+          ],
+          "zoom": [
+            1.45,
+            1.4935
+          ],
+          "screen_y": 0.5
+        },
+        {
+          "focus": [
+            0.5,
+            0.715
+          ],
+          "zoom": [
+            1.34,
+            1.3802
+          ],
+          "screen_y": 0.5
+        }
+      ],
+      "furniture": [
+        {
+          "type": "board",
+          "x": 0.66,
+          "w": 0.14
+        }
+      ]
+    },
+    {
+      "id": "scene_04",
+      "start": 27.0,
+      "duration": 9.0,
+      "environment": "whiteboard",
+      "seed": 504,
+      "cast": [
+        {
+          "id": "young_man",
+          "style": "young_man",
+          "x": 0.368,
+          "y": 0.84,
+          "h": 0.22,
+          "face": "right",
+          "action": "cheer",
+          "mouth": "grin",
+          "expression": "neutral"
+        }
+      ],
+      "props": [
+        {
+          "type": "icon",
+          "icon": "trophy",
+          "x": 0.5,
+          "y": 0.57,
+          "size": 0.042,
+          "delay": 0.2
+        },
+        {
+          "type": "icon",
+          "icon": "star",
+          "x": 0.57,
+          "y": 0.64,
+          "size": 0.042,
+          "delay": 0.45
+        }
+      ],
+      "shots": [
+        {
+          "duration": 3.0,
+          "focus": [
+            0.5,
+            0.711
+          ],
+          "zoom": [
+            1.3,
+            1.3390000000000002
+          ],
+          "screen_y": 0.5
+        },
+        {
+          "duration": 3.0,
+          "focus": [
+            0.4,
+            0.724
+          ],
+          "zoom": [
+            1.45,
+            1.4935
+          ],
+          "screen_y": 0.5
+        },
+        {
+          "focus": [
+            0.5,
+            0.715
+          ],
+          "zoom": [
+            1.34,
+            1.3802
+          ],
+          "screen_y": 0.5
+        }
+      ],
+      "furniture": [
+        {
+          "type": "stairs",
+          "x": 0.65
+        }
+      ]
+    }
+  ],
+  "subtitles": [
+    {
+      "start": 0.3,
+      "end": 8.6,
+      "text": "အလုပ်တွေ အများကြီး ရှိပေမယ့် အချိန်က ဘယ်တော့မှ မလောက်ဘူး",
+      "style": "default",
+      "impact": "အချိန်"
+    },
+    {
+      "start": 9.3,
+      "end": 17.6,
+      "text": "ဖုန်းလေး ခဏကြည့်မယ် ဆိုပြီး နာရီပေါင်းများစွာ ကုန်သွားတယ်",
+      "style": "default",
+      "impact": "နာရီပေါင်းများစွာ"
+    },
+    {
+      "start": 18.3,
+      "end": 26.6,
+      "text": "ဒါနဲ့ အရေးကြီးတာကို အရင်လုပ်ဖို့ to-do list ရေးတတ်လာတယ်",
+      "style": "default",
+      "impact": "အရေးကြီးတာ"
+    },
+    {
+      "start": 27.3,
+      "end": 35.6,
+      "text": "အခုတော့ အလုပ်တွေ ပြီးတဲ့အပြင် ပျော်ရွှင်တဲ့ အချိန်တွေလည်း ရလာတယ်",
+      "style": "default",
+      "impact": "ပျော်ရွှင်"
+    }
+  ],
+  "audio": {
+    "voiceover": [
+      {
+        "start": 0.3,
+        "duration": 3.84,
+        "text": "အလုပ်တွေ အများကြီး ရှိပေမယ့် အချိန်က ဘယ်တော့မှ မလောက်ဘူး",
+        "gain_db": -1.5,
+        "synth": "voice",
+        "source": "assets/voice/time_management_render_line_01.mp3",
+        "voice": "my-MM-ThihaNeural",
+        "rate": "+0%"
+      },
+      {
+        "start": 9.3,
+        "duration": 3.696,
+        "text": "ဖုန်းလေး ခဏကြည့်မယ် ဆိုပြီး နာရီပေါင်းများစွာ ကုန်သွားတယ်",
+        "gain_db": -1.5,
+        "synth": "voice",
+        "source": "assets/voice/time_management_render_line_02.mp3",
+        "voice": "my-MM-ThihaNeural",
+        "rate": "+0%"
+      },
+      {
+        "start": 18.3,
+        "duration": 4.104,
+        "text": "ဒါနဲ့ အရေးကြီးတာကို အရင်လုပ်ဖို့ to-do list ရေးတတ်လာတယ်",
+        "gain_db": -1.5,
+        "synth": "voice",
+        "source": "assets/voice/time_management_render_line_03.mp3",
+        "voice": "my-MM-ThihaNeural",
+        "rate": "+0%"
+      },
+      {
+        "start": 27.3,
+        "duration": 4.032,
+        "text": "အခုတော့ အလုပ်တွေ ပြီးတဲ့အပြင် ပျော်ရွှင်တဲ့ အချိန်တွေလည်း ရလာတယ်",
+        "gain_db": -1.5,
+        "synth": "voice",
+        "source": "assets/voice/time_management_render_line_04.mp3",
+        "voice": "my-MM-ThihaNeural",
+        "rate": "+0%"
+      }
+    ],
+    "sfx": [
+      {
+        "start": 0.5,
+        "duration": 0.7,
+        "type": "whoosh",
+        "gain_db": -10.0,
+        "seed": 910,
+        "cue": "clock_tick_whoosh"
+      },
+      {
+        "start": 19.0,
+        "duration": 1.6,
+        "type": "hiss",
+        "gain_db": -10.0,
+        "seed": 930,
+        "cue": "sparkle"
+      },
+      {
+        "start": 27.5,
+        "duration": 1.6,
+        "type": "hiss",
+        "gain_db": -10.0,
+        "seed": 940,
+        "cue": "sparkle_chime"
+      }
+    ],
+    "bgm": {
+      "start": 0.0,
+      "duration": 36.0,
+      "type": "ambient",
+      "gain_db": -22.0,
+      "seed": 700
+    }
+  },
+  "phrase_center_y": 0.855
+}

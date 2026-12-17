@@ -28,6 +28,8 @@ from pathlib import Path
 from typing import Any
 
 ROOT = Path(__file__).resolve().parents[1]
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
 
 
 def words(text: str) -> set[str]:
@@ -73,6 +75,12 @@ ACTION_RULES: list[tuple[tuple[str, ...], str]] = [
     (("jump", "hop", "leap"), "jump"),
     (("run", "rush", "race", "chase"), "run"),
     (("sneak", "creep", "tiptoe"), "sneak"),
+    (("facepalm", "stress", "frustrat", "overwhelm", "headache", "panic"), "facepalm"),
+    (("shrug",), "shrug"),
+    (("present", "teach", "pitch", "explain_board", "lecture_board"), "present"),
+    (("phone", "scroll", "texting", "mobile"), "phone"),
+    (("think", "wonder", "confus", "ponder", "idea", "imagin", "dream"), "think"),
+    (("read", "clipboard", "todo", "to_do", "list"), "read"),
     (("pull", "tug", "drag"), "pull"),
     (("push", "rolling", "roll"), "push"),
     (("wrap", "wind", "knit"), "wrap"),
@@ -82,7 +90,7 @@ ACTION_RULES: list[tuple[tuple[str, ...], str]] = [
     (("wave", "waving"), "wave"),
     (("sip", "drink", "coffee", "tea"), "sip"),
     (("share", "sharing", "offer", "give", "snack", "eat"), "offer"),
-    (("check", "looking_down", "read", "count"), "look_down"),
+    (("check", "looking_down", "count"), "look_down"),
     (("cheer", "celebrat", "shout", "laugh", "bet"), "cheer"),
     (("shock", "scared", "surpris", "reveal"), "shocked"),
     (("walk", "march"), "walk"),
@@ -229,6 +237,140 @@ def build_shots(duration: float, cast: list[dict[str, Any]], camera: dict[str, A
     return shots
 
 
+# --------------------------------------------------------------- whiteboard
+
+THOUGHT_ICONS = {"question", "clock", "lightbulb", "heart", "money", "coin", "list", "calendar", "phone", "book",
+                 "trophy", "chart", "fire", "music", "star"}
+HEAD_ICONS = {"sweat": [-0.05, -0.02], "angry": [0.05, -0.08], "exclaim": [0.0, -0.13], "zzz": [0.06, -0.09],
+              "lightbulb": [0.0, -0.13], "question": [0.05, -0.12]}
+SEATED = {"idle": "sit", "talk": "sit", "think": "sit_think", "read": "sit_read", "facepalm": "sit_stress",
+          "look_down": "sit_write", "sip": "sit_sip"}
+WB_FLOOR = 0.84
+
+
+def _icon_name(text: str) -> str | None:
+    from src.whiteboard import ICONS
+
+    t = re.sub(r"[^a-z_]", "", str(text).lower())
+    aliases = {"idea": "lightbulb", "bulb": "lightbulb", "light_bulb": "lightbulb", "time": "clock", "cash": "money",
+               "dollar": "money", "love": "heart", "todo": "list", "to_do": "list", "checklist": "list", "growth": "arrow_up",
+               "up": "arrow_up", "down": "arrow_down", "loss": "arrow_down", "sleep": "zzz", "alert": "exclaim",
+               "exclamation": "exclaim", "win": "trophy", "success": "trophy", "graph": "chart", "tick": "check", "wrong": "cross"}
+    t = aliases.get(t, t)
+    return t if t in ICONS else None
+
+
+def whiteboard_scene(entry: dict[str, Any], scene: dict[str, Any]) -> None:
+    """Turn a converted scene into the hand-drawn whiteboard look (paper, line-art furniture, icons)."""
+    for key in ("palette", "background", "background_only", "weather", "variant"):
+        entry.pop(key, None)
+    entry["environment"] = "whiteboard"
+    cast = entry["cast"]
+    text = " ".join(str(c.get("action", "")) for c in scene.get("characters", []) or [])
+    background = str(scene.get("background", "")).lower()
+    furniture: list[dict[str, Any]] = []
+    wanted = [str(f).lower() for f in scene.get("furniture", []) or []]
+    for member in cast:
+        member["x"] = 0.5 + (member["x"] - 0.5) * 0.6
+    ordered = sorted(cast, key=lambda m: m["x"])
+    for a, b in zip(ordered, ordered[1:]):
+        if b["x"] - a["x"] < 0.20:
+            shift = (0.20 - (b["x"] - a["x"])) / 2
+            a["x"] -= shift
+            b["x"] += shift
+    for member in cast:
+        member["x"] = round(min(0.70, max(0.30, member["x"])), 3)
+    for member, char in zip(cast, (scene.get("characters") or [])):
+        member["y"] = WB_FLOOR
+        member.pop("move", None) if member["action"] not in ("walk", "run") else None
+        words_ = str(char.get("action", "")).lower()
+        if has(words_, "sit", "desk", "seated", "chair") or (has(words_, "write", "study", "work") and "desk" in wanted):
+            base = "look_down" if has(words_, "write", "study", "work", "homework") else member["action"]
+            member["action"] = SEATED.get(base, "sit")
+            facing = 1 if member["face"] == "right" else -1
+            furniture.append({"type": "chair", "x": round(member["x"] - facing * 0.005, 3), "seat": round(member["h"] * 0.17, 3),
+                              "back": "left" if facing > 0 else "right"})
+            if "desk" in wanted or has(words_, "desk", "write", "study", "work", "computer", "laptop"):
+                furniture.append({"type": "desk", "x": round(member["x"] + facing * 0.13, 3), "w": 0.20,
+                                  "top": round(member["h"] * 0.40, 3),
+                                  "on": ["laptop"] if has(words_, "computer", "laptop") else ["papers"]})
+        if member["action"] == "present":
+            facing = 1 if member["face"] == "right" else -1
+            furniture.append({"type": "board", "x": round(min(0.66, max(0.34, member["x"] + facing * 0.21)), 3), "w": 0.14})
+    used = {f["type"] for f in furniture}
+    centre = sum(m["x"] for m in cast) / len(cast) if cast else 0.5
+    taken = [m["x"] for m in cast] + [f["x"] for f in furniture]
+
+    def free_spot() -> float:
+        return max((0.36, 0.43, 0.5, 0.57, 0.64), key=lambda x: min((abs(x - o) for o in taken), default=1.0))
+
+    free_x = free_spot()
+    extra = [w for w in wanted if w not in used and w != "chair"]
+    if not extra and not furniture:
+        for keys, kinds in ((("stair", "goal", "climb", "success"), ["stairs"]), (("office", "work", "company"), ["desk", "plant"]),
+                            (("class", "school", "meeting", "present"), ["board"]), (("bed", "sleep", "night"), ["bed"]),
+                            (("home", "house", "room", "kitchen"), ["plant"]), (("shop", "store", "market"), ["shelf"]),
+                            (("park", "street", "village", "outside", "road", "garden"), ["tree", "house"])):
+            if has(background, *keys) and not used & set(kinds):
+                extra = kinds
+                break
+    for k, kind in enumerate(extra[:2]):
+        side_x = 0.65 if centre <= 0.5 else 0.35
+        item: dict[str, Any] = {"type": kind, "x": round(side_x + (0.0 if k == 0 else (0.08 if side_x > 0.5 else -0.08)), 3)}
+        if kind in ("window", "house", "tree"):
+            item["x"] = round(side_x + (0.03 if side_x > 0.5 else -0.03), 3)
+        furniture.append(item)
+        taken.append(item["x"])
+    if has(text, "stress", "frustrat", "overwhelm", "panic") and not any(f["type"] == "papers" for f in furniture):
+        furniture.append({"type": "papers", "x": round(centre + 0.08, 3), "y": 0.86})
+    entry["furniture"] = furniture
+
+    props: list[dict[str, Any]] = []
+    icons = [name for name in (_icon_name(i) for i in scene.get("icons", []) or []) if name]
+    lead = cast[0] if cast else None
+    for k, icon in enumerate(icons[:3]):
+        if lead is not None and k == 0 and icon in THOUGHT_ICONS and (
+                lead["action"] in ("think", "sit_think", "facepalm", "sit_stress", "sit", "sit_read", "read", "idle", "shrug", "phone")
+                or lead.get("expression") in ("worried", "shocked")):
+            props.append({"type": "thought", "from": lead["id"], "icon": icon, "size": 0.042,
+                          "side": 1 if lead["face"] == "right" else -1})
+        elif lead is not None and icon in HEAD_ICONS and not any(p.get("from") == lead["id"] and p["type"] == "icon"
+                                                                   and HEAD_ICONS.get(p["icon"]) == HEAD_ICONS[icon] for p in props):
+            off = list(HEAD_ICONS[icon])
+            if lead["face"] == "left":
+                off[0] = -off[0]
+            bubble = next((p for p in props if p["type"] == "thought"), None)
+            if bubble is not None:  # keep clear of the thought bubble
+                off = [-bubble["side"] * max(0.055, abs(off[0])), max(off[1], -0.06)]
+            props.append({"type": "icon", "from": lead["id"], "icon": icon, "offset": off,
+                          "size": 0.025 if icon == "sweat" else 0.04, "delay": 0.15 + 0.2 * k})
+        else:
+            free_x = free_spot()
+            props.append({"type": "icon", "icon": icon, "x": free_x, "y": round(0.57 + 0.07 * (k % 2), 3), "size": 0.042,
+                          "delay": 0.2 + 0.25 * k})
+            taken.append(free_x)
+    entry["props"] = props
+    entry["shots"] = whiteboard_shots(entry["duration"], cast)
+
+
+def whiteboard_shots(duration: float, cast: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Calm explainer framing: the floor stays at ~76% of the screen so captions sit below the feet."""
+    def focus(zoom: float, x: float) -> dict[str, Any]:
+        visible = 0.645 / zoom
+        return {"focus": [round(x, 3), round(WB_FLOOR - 0.26 * visible, 3)], "zoom": [zoom, zoom * 1.03], "screen_y": 0.5}
+
+    count = max(1, min(3, round(duration / 3.5)))
+    lead_x = min(0.6, max(0.4, cast[0]["x"])) if cast else 0.5
+    plan = [focus(1.3, 0.5), focus(1.45, lead_x), focus(1.34, 0.5)]
+    shots = []
+    for index in range(count):
+        shot = dict(plan[index % len(plan)])
+        if index < count - 1:
+            shot = {"duration": round(duration / count, 2), **shot}
+        shots.append(shot)
+    return shots
+
+
 def convert(spec: dict[str, Any], story_id: str, stickman: bool = False) -> dict[str, Any]:
     fmt = spec.get("format", {}) or {}
     scenes_in = spec.get("scenes", []) or []
@@ -253,6 +395,8 @@ def convert(spec: dict[str, Any], story_id: str, stickman: bool = False) -> dict
         "subtitles": [],
         "audio": {"voiceover": [], "sfx": [], "bgm": {"start": 0.0, "duration": duration, "type": "ambient", "gain_db": -20.0, "seed": 700}},
     }
+    look = str(spec.get("character_style", "")).lower()
+    whiteboard = look == "whiteboard"
     for index, scene in enumerate(scenes_in, start=1):
         start = float(scene.get("start_sec", 0.0))
         end = float(scene.get("end_sec", start + 5.0))
@@ -268,7 +412,7 @@ def convert(spec: dict[str, Any], story_id: str, stickman: bool = False) -> dict
             position = str(char.get("position", "center")).lower()
             x = next((value for key, value in sorted(POSITIONS.items(), key=lambda kv: -len(kv[0])) if key in position), 0.5)
             y, h = 0.84, height
-            if has(position, "background", "behind", "far"):
+            if has(position, "background", "behind", "distance") or position.strip() in ("far", "far_away"):
                 y, h = 0.74, height * 0.6
             action = action_for(str(char.get("action", "")))
             mouth, expression = face_for(str(char.get("expression", "")))
@@ -327,6 +471,8 @@ def convert(spec: dict[str, Any], story_id: str, stickman: bool = False) -> dict
         weather = weather_for(context)
         if weather:
             entry["weather"] = weather
+        if whiteboard:
+            whiteboard_scene(entry, scene)
         out["scenes"].append(entry)
 
         subtitle = scene.get("subtitle", {}) or {}
@@ -344,7 +490,20 @@ def convert(spec: dict[str, Any], story_id: str, stickman: bool = False) -> dict
             out["audio"]["sfx"].append({"start": at, "duration": round(length, 2), "type": kind,
                                         "gain_db": float(cue.get("gain_db", -8.0)) - 2.0, "seed": 900 + index * 10 + k,
                                         "cue": cue.get("cue", "")})
-    if stickman or str(spec.get("character_style", "")).lower() == "stickman":
+    if whiteboard:
+        out["phrase_center_y"] = 0.855
+        out["ai_style"]["backgrounds"] = {}
+        out["audio"]["bgm"]["gain_db"] = -22.0
+        colours = {str(c.get("id")): str(c.get("color")) for s in scenes_in for c in s.get("characters", []) or [] if c.get("color")}
+        for name, style in out["characters"].items():
+            female = style.get("hat") in ("bun", "long")
+            style.clear()
+            style.update({"body": "stick", "longyi": False, "skin": "#ffffff", "hat": "long" if female else "none",
+                          "hat_color": "#1d1b18"})
+            colour = next((c for cid, c in colours.items() if name.startswith(cid) or cid.startswith(name)), None)
+            if colour and re.match(r"^#[0-9a-fA-F]{6}$", colour):
+                style.update({"body": "clothed", "shirt": colour, "pattern": colour})
+    elif stickman or look == "stickman":
         for style in out["characters"].values():
             style["body"] = "stick"
             style["longyi"] = False

@@ -81,7 +81,7 @@
       <div><label for="duration">ကြာချိန်</label>
         <select id="duration"><option value="30">30 စက္ကန့်</option><option value="45">45 စက္ကန့်</option><option value="60" selected>60 စက္ကန့်</option><option value="90">90 စက္ကန့်</option></select></div>
       <div><label for="style">ပုံစံ</label>
-        <select id="style"><option value="stickman" selected>Stickman</option><option value="cartoon">Cartoon (အဝတ်အစားနဲ့)</option></select></div>
+        <select id="style"><option value="whiteboard" selected>Whiteboard stickman (စက္ကူဖြူ)</option><option value="stickman">Stickman (နောက်ခံ ပုံနဲ့)</option><option value="cartoon">Cartoon (အဝတ်အစားနဲ့)</option></select></div>
       <div><label for="model">AI model</label><select id="model"></select></div>
     </div>
     <div class="buttons">
@@ -176,7 +176,7 @@ async function openSaved() {
   if (!name) return;
   spec = await (await fetch("/api/story/" + name)).json();
   $("name").value = name;
-  $("style").value = spec.character_style === "stickman" ? "stickman" : "cartoon";
+  $("style").value = ["whiteboard", "stickman", "cartoon"].includes(spec.character_style) ? spec.character_style : "cartoon";
   showScript();
   msg("scriptMsg", `${name} ကို ဖွင့်ပြီးပါပြီ`);
 }
@@ -191,7 +191,8 @@ function showScript() {
         <textarea rows="2" data-i="${i}" data-k="text">${esc(s.subtitle.text)}</textarea>
         <input data-i="${i}" data-k="impact_word" value="${esc(s.subtitle.impact_word)}" placeholder="အဝါရောင် စကားလုံး" style="border-color:#f0c030">
       </div>
-      <div class="cast">${s.characters.map(c => `👤 ${esc(c.id)} — ${esc(c.action)} (${esc(c.expression)})`).join(" · ")}</div>
+      <div class="cast">${s.characters.map(c => `👤 ${esc(c.id)} — ${esc(c.action)} (${esc(c.expression)})`).join(" · ")}
+        ${(s.icons || []).length ? " · 💡 " + s.icons.map(esc).join(", ") : ""}${(s.furniture || []).length ? " · 🪑 " + s.furniture.map(esc).join(", ") : ""}</div>
     </div>`).join("");
 }
 

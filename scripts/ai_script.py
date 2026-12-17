@@ -69,6 +69,18 @@ Rules:
   sparkle, laugh, roll, grumble.
 """
 
+WHITEBOARD_RULES = """
+This video uses the WHITEBOARD explainer look: black hand-drawn stickmen on white paper, simple line-art furniture and
+pop-up icons that make each idea instantly clear (like popular stickman explainer channels). For every scene ALSO add:
+  "icons": 1-2 icons that show the idea, from: lightbulb, question, exclaim, clock, heart, money, coin, arrow_up,
+           arrow_down, trophy, star, check, cross, zzz, sweat, chart, book, phone, list, calendar, fire, angry, music.
+           The first icon appears in a thought bubble when the main character is thinking, worried or sitting.
+  "furniture": 0-2 items from: desk, chair, board, stairs, door, window, bed, tree, house, shelf, plant, podium.
+and per character optionally "color": "#rrggbb" to give ONE important character a coloured shirt (e.g. a red hoodie).
+Prefer these actions: think, sit_at_desk_writing, sit_at_desk_stressed, facepalm, shrug, present_at_board, read_list,
+look_at_phone, point, cheer, walk, run, talk, wave, shocked. Keep 1-2 characters per scene, positions left/center_left/right.
+"""
+
 
 # ---------------------------------------------------------------- key / API
 
@@ -135,6 +147,9 @@ def _call_gemini_once(prompt: str, api_key: str, model: str, temperature: float)
             detail = json.loads(detail)["error"]["message"]
         except Exception:  # noqa: BLE001 - keep the raw text
             pass
+        if exc.code == 403 and "leak" in str(detail).lower():
+            raise RuntimeError("Google blocked this Gemini key because it was published (leaked). Make a new key at "
+                               "aistudio.google.com and paste it in the UI (it is saved to .env, not to git).") from exc
         if exc.code in (429, 500, 503):
             raise _Busy(f"{exc.code}: {detail}") from exc
         raise RuntimeError(f"Gemini error {exc.code}: {detail}") from exc
@@ -167,7 +182,7 @@ def _syllable_spaced(text: str) -> bool:
     return bool(tokens) and sum(len(tok) for tok in tokens) / len(tokens) < 4.5
 
 
-def build_spec(draft: dict[str, Any], duration: float, stickman: bool = True) -> dict[str, Any]:
+def build_spec(draft: dict[str, Any], duration: float, style: str = "stickman") -> dict[str, Any]:
     """Turn Gemini's draft into a timed spec. Scene length follows narration length."""
     scenes_in = [s for s in draft.get("scenes", []) if _clean_narration(s.get("narration", ""))]
     if not scenes_in:
@@ -182,7 +197,7 @@ def build_spec(draft: dict[str, Any], duration: float, stickman: bool = True) ->
 
     spec: dict[str, Any] = {
         "title": _clean_narration(draft.get("title", "")) or "ကာတွန်း",
-        "character_style": "stickman" if stickman else "cartoon",
+        "character_style": style,
         "format": {"width": 1080, "height": 1920, "fps": 30, "target_duration_sec": float(duration), "language": "my"},
         "audio_mix": {"target_lufs": -14.0, "true_peak_dbtp": -2.0},
         "scenes": [],
@@ -203,12 +218,15 @@ def build_spec(draft: dict[str, Any], duration: float, stickman: bool = True) ->
             if position in used:
                 position = next(p for p in ("left", "right", "center", "center_left", "center_right") if p not in used)
             used.add(position)
-            characters.append({
+            entry = {
                 "id": re.sub(r"[^a-z0-9_]+", "_", str(char.get("id", "person")).lower()).strip("_") or "person",
                 "position": position,
                 "action": str(char.get("action", "idle")),
                 "expression": str(char.get("expression", "calm")),
-            })
+            }
+            if re.match(r"^#[0-9a-fA-F]{6}$", str(char.get("color", ""))):
+                entry["color"] = char["color"]
+            characters.append(entry)
         sfx = []
         for k, cue in enumerate((scene.get("sfx") or [])[:2]):
             at = start + 0.5 + k * max(1.0, (end - start) * 0.4)
@@ -225,16 +243,23 @@ def build_spec(draft: dict[str, Any], duration: float, stickman: bool = True) ->
             "subtitle": {"start_sec": round(start + 0.3, 2), "end_sec": round(end - 0.4, 2),
                          "text": narration, "impact_word": impact},
             "sfx": sfx,
+            **({"icons": [str(i) for i in scene.get("icons", [])][:2]} if scene.get("icons") else {}),
+            **({"furniture": [str(f) for f in scene.get("furniture", [])][:2]} if scene.get("furniture") else {}),
         })
     return spec
 
 
+STYLES = ("whiteboard", "stickman", "cartoon")
+
+
 def write_script(story: str, duration: float = 60.0, api_key: str | None = None, model: str = DEFAULT_MODEL,
-                 stickman: bool = True) -> dict[str, Any]:
+                 style: str = "whiteboard") -> dict[str, Any]:
     scenes = max(3, min(10, round(duration / 9.0)))
     seconds_per_scene = duration / scenes
     prompt = PROMPT.format(duration=duration, scenes=scenes,
                            min_chars=int(seconds_per_scene * 6), max_chars=int(seconds_per_scene * 9))
+    if style == "whiteboard":
+        prompt += WHITEBOARD_RULES
     prompt += "\nStory:\n" + story.strip()
     key = load_api_key(api_key)
     last_error: Exception | None = None
@@ -244,7 +269,7 @@ def write_script(story: str, duration: float = 60.0, api_key: str | None = None,
             spaced = sum(_syllable_spaced(s.get("narration", "")) for s in draft.get("scenes", []))
             if spaced > len(draft.get("scenes", [])) // 2:
                 raise ValueError("narration has a space between every syllable")
-            return build_spec(draft, duration, stickman=stickman)
+            return build_spec(draft, duration, style=style)
         except (ValueError, KeyError, json.JSONDecodeError) as exc:
             last_error = exc
     raise RuntimeError(f"Could not read the AI answer as a script: {last_error}")
@@ -259,10 +284,11 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--duration", type=float, default=60.0)
     parser.add_argument("--model", default=DEFAULT_MODEL)
     parser.add_argument("--api-key", default=None)
-    parser.add_argument("--cartoon", action="store_true", help="Clothed characters instead of stickmen")
+    parser.add_argument("--style", choices=STYLES, default="whiteboard",
+                        help="whiteboard = black stickmen on white paper (default); stickman = stickmen in drawn scenes; cartoon = clothed")
     args = parser.parse_args(argv)
     story = args.story or Path(args.story_file).read_text(encoding="utf-8")
-    spec = write_script(story, args.duration, args.api_key, args.model, stickman=not args.cartoon)
+    spec = write_script(story, args.duration, args.api_key, args.model, style=args.style)
     out = ROOT / "storyboards" / f"{args.name}.json"
     out.write_text(json.dumps(spec, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     print(f"wrote storyboards/{out.name}: {len(spec['scenes'])} scenes")

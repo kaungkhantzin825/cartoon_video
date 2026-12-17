@@ -217,6 +217,7 @@ class SubtitleEngine:
         self.height = int(height)
         self.scale = self.height / 1920.0
         self.mode = str(storyboard.get("subtitle_mode", config.SUBTITLE_MODE)).lower()
+        self.phrase_center_y = float(storyboard.get("phrase_center_y", config.PHRASE_CENTER_Y))
         if self.mode not in {"phrase", "sentence"}:
             self.mode = "phrase"
         self.font_size = max(18, int(round(config.SUBTITLE_FONT_SIZE * self.scale)))
@@ -518,7 +519,7 @@ class SubtitleEngine:
             fade_out *= min(1.0, 0.35 + progress)
         image = self._with_opacity(image, fade_out)
         x = int(round(self.width / 2.0 - image.width / 2.0))
-        y = int(round(self.height * config.PHRASE_CENTER_Y - image.height / 2.0))
+        y = int(round(self.height * self.phrase_center_y - image.height / 2.0))
         y = max(self.safe_side, min(self.height - self.bottom_padding - image.height, y))
         base = frame.convert("RGBA")
         base.alpha_composite(image, (max(0, x), y))

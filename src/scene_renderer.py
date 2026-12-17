@@ -3577,6 +3577,12 @@ class SceneRenderer:
 
     def _build_scene_world(self, scene: dict[str, Any], key: tuple[Any, ...]) -> Image.Image:
         environment = str(scene.get("environment", "terrain")).lower()
+        if environment == "whiteboard":
+            from src.whiteboard import draw_world
+
+            world = draw_world(self.world_size, scene)
+            self._world_cache[key] = world
+            return world
         if environment == "ship":
             world = self._draw_ship(scene)
         elif environment == "map":
@@ -3673,6 +3679,8 @@ class SceneRenderer:
         global_time: float,
         ai: bool = False,
     ) -> Image.Image:
+        if str(scene.get("environment", "")).lower() == "whiteboard":
+            return frame  # clean paper: no particles, grading or vignette
         width, height = frame.size
         palette = self._palette(scene)
         accent = palette["accent"]

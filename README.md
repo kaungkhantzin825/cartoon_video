@@ -72,11 +72,17 @@ Double-click `run_ui.bat`. It creates `.venv` on first run, installs the package
 Command-line version of the same steps:
 
 ```bash
-python scripts/ai_script.py --story-file story.txt --name lazy_boy --duration 60   # add --cartoon for clothed characters
+python scripts/ai_script.py --story-file story.txt --name lazy_boy --duration 60   # --style whiteboard|stickman|cartoon
 python scripts/spec_to_storyboard.py storyboards/lazy_boy.json
 python scripts/generate_myanmar_voice.py --storyboard storyboards/lazy_boy_render.json
 python main.py --storyboard storyboards/lazy_boy_render.json --full
 ```
+
+### Whiteboard stickman style
+
+The default UI style (`--style whiteboard` in `scripts/ai_script.py`, or `"character_style": "whiteboard"` in a spec): black hand-drawn stickmen on white paper, line-art furniture and pop-in icons, like stickman explainer videos. No AI backgrounds are needed, and it renders about 4x faster than the drawn cartoon scenes. Example: `storyboards/time_management.json`.
+
+Spec scenes can add `"icons"` (lightbulb, question, exclaim, clock, heart, money, coin, arrow_up, arrow_down, trophy, star, check, cross, zzz, sweat, chart, book, phone, list, calendar, fire, angry, music) and `"furniture"` (desk, chair, board, stairs, door, window, bed, tree, house, shelf, plant, podium). A character can have `"color": "#d8342c"` for a coloured shirt. New actions: think, facepalm, shrug, present, read, phone, sit, sit_think, sit_write, sit_stress, sit_read.
 
 ## Render commands
 

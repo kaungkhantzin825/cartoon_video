@@ -172,8 +172,9 @@ def pose_cheer(t: float, seed: float) -> Pose:
     wave = 15.0 * _wave(t, 3.0, seed)
     return Pose(
         bob=0.045 * hop,
-        far_arm=(160 + wave, 170 + wave),
-        near_arm=(150 - wave, 165 - wave),
+        # a V above the shoulders so the arms clear the big head
+        far_arm=(-118 + wave * 0.5, -148 + wave),
+        near_arm=(118 - wave * 0.5, 148 - wave),
         far_leg=(10, 0),
         near_leg=(-10, 0),
     )
@@ -288,7 +289,7 @@ def pose_wave(t: float, seed: float) -> Pose:
         bob=0.006 * swing,
         tilt=4.0 * swing,
         far_arm=(10, 6),
-        near_arm=(150 + 20 * swing, 175 + 25 * swing),
+        near_arm=(118 + 6 * swing, 150 + 22 * swing),
     )
 
 
@@ -302,7 +303,78 @@ def pose_scold(t: float, seed: float) -> Pose:
     )
 
 
+def pose_think(t: float, seed: float) -> Pose:
+    s = _wave(t, 0.5, seed)
+    return Pose(tilt=-6.0 + 3.0 * s, bob=0.004 * s, far_arm=(30, 95), near_arm=(25 + 3 * s, 165))
+
+
+def pose_facepalm(t: float, seed: float) -> Pose:
+    shake = _wave(t, 1.6, seed)
+    return Pose(tilt=10.0 + 4.0 * shake, lean=6.0, far_arm=(70, 175), near_arm=(65, 172))
+
+
+def pose_shrug(t: float, seed: float) -> Pose:
+    up = 0.5 + 0.5 * _wave(t, 0.9, seed)
+    return Pose(tilt=6.0 * up, bob=0.008 * up, far_arm=(55 + 10 * up, 150), near_arm=(55 + 10 * up, 150))
+
+
+def pose_present(t: float, seed: float) -> Pose:
+    s = _wave(t, 0.9, seed)
+    return Pose(lean=-3.0, tilt=-4.0, bob=0.005 * s, far_arm=(15, 40), near_arm=(110 + 6 * s, 125 + 6 * s))
+
+
+def pose_read(t: float, seed: float) -> Pose:
+    s = _wave(t, 0.6, seed)
+    return Pose(lean=4.0, tilt=16.0 + 2.0 * s, far_arm=(40, 110), near_arm=(45, 115), hold="clipboard")
+
+
+def pose_phone(t: float, seed: float) -> Pose:
+    s = _wave(t, 0.7, seed)
+    return Pose(tilt=12.0 + 2.0 * s, far_arm=(10, 6), near_arm=(35, 150 + 4 * s), hold="phone")
+
+
+def _seated(pose: Pose) -> Pose:
+    pose.sit = True
+    pose.far_leg = (92, 20)
+    pose.near_leg = (86, 14)
+    return pose
+
+
+def pose_sit(t: float, seed: float) -> Pose:
+    return _seated(pose_idle(t, seed))
+
+
+def pose_sit_think(t: float, seed: float) -> Pose:
+    return _seated(pose_think(t, seed))
+
+
+def pose_sit_write(t: float, seed: float) -> Pose:
+    scribble = _wave(t, 3.0, seed)
+    pose = Pose(lean=14.0, tilt=18.0, far_arm=(60, 85), near_arm=(62 + 4 * scribble, 92 + 6 * scribble), hold="pencil")
+    return _seated(pose)
+
+
+def pose_sit_stress(t: float, seed: float) -> Pose:
+    return _seated(pose_facepalm(t, seed))
+
+
+def pose_sit_read(t: float, seed: float) -> Pose:
+    return _seated(pose_read(t, seed))
+
+
 ACTIONS: dict[str, Callable[[float, float], Pose]] = {
+    "think": pose_think,
+    "facepalm": pose_facepalm,
+    "stress": pose_facepalm,
+    "shrug": pose_shrug,
+    "present": pose_present,
+    "read": pose_read,
+    "phone": pose_phone,
+    "sit": pose_sit,
+    "sit_think": pose_sit_think,
+    "sit_write": pose_sit_write,
+    "sit_stress": pose_sit_stress,
+    "sit_read": pose_sit_read,
     "run": pose_run,
     "jump": pose_jump,
     "look_down": pose_look_down,
@@ -464,12 +536,14 @@ class CharacterPainter:
         fx, fy = origin
         hip_height = H * (0.30 - 0.10 * pose.crouch)
         if pose.sit:
-            hip_height = H * 0.12
+            hip_height = H * (0.17 if st.body == "stick" else 0.12)  # stickmen sit on a chair
         hip = (fx, fy - hip_height)
         torso_len = H * 0.27
         torso_dir = _dir(180.0 - pose.lean, facing)
         neck = (hip[0] + torso_dir[0] * torso_len, hip[1] + torso_dir[1] * torso_len)
-        shoulder = (hip[0] + torso_dir[0] * torso_len * 0.86, hip[1] + torso_dir[1] * torso_len * 0.86)
+        stick = st.body == "stick"
+        shoulder_frac = 0.74 if stick else 0.86
+        shoulder = (hip[0] + torso_dir[0] * torso_len * shoulder_frac, hip[1] + torso_dir[1] * torso_len * shoulder_frac)
         perp = (-torso_dir[1], torso_dir[0])
         half_hip = H * 0.085 * st.width
         half_shoulder = H * 0.105 * st.width
@@ -485,12 +559,27 @@ class CharacterPainter:
         def foot_at(foot):
             draw.ellipse((foot[0] - line * 1.1, foot[1] - line * 0.6, foot[0] + line * 1.4, foot[1] + line * 0.6), fill=INK)
 
-        _, far_foot = self._limb(draw, (hip[0] - perp[0] * half_hip * 0.3, hip[1]), *pose.far_leg, leg_len, leg_len, line, facing)
+        far_leg, near_leg = pose.far_leg, pose.near_leg
+        hip_far = (hip[0] - perp[0] * half_hip * 0.3, hip[1])
+        hip_near = (hip[0] + perp[0] * half_hip * 0.3, hip[1])
+        if stick:
+            # one hip point and a relaxed stance, like a hand-drawn stickman
+            hip_far = hip_near = hip
+            if not pose.sit:
+                far_leg = (far_leg[0] - 9.0, far_leg[1] - 9.0)
+                near_leg = (near_leg[0] + 9.0, near_leg[1] + 9.0)
+        _, far_foot = self._limb(draw, hip_far, *far_leg, leg_len, leg_len, line, facing)
         foot_at(far_foot)
-        _, far_hand = self._limb(draw, shoulder, *pose.far_arm, arm_len, arm_len * 0.95, line, facing)
+        far_arm, near_arm = pose.far_arm, pose.near_arm
+        if stick:  # hanging arms a little away from the body
+            if abs(far_arm[0]) < 30 and abs(far_arm[1]) < 30:
+                far_arm = (far_arm[0] - 16.0, far_arm[1] - 10.0)
+            if abs(near_arm[0]) < 30 and abs(near_arm[1]) < 30:
+                near_arm = (near_arm[0] + 16.0, near_arm[1] + 10.0)
+        _, far_hand = self._limb(draw, shoulder, *far_arm, arm_len, arm_len * 0.95, line, facing)
         r_hand = line * 0.75
         draw.ellipse((far_hand[0] - r_hand, far_hand[1] - r_hand, far_hand[0] + r_hand, far_hand[1] + r_hand), fill=INK)
-        _, near_foot = self._limb(draw, (hip[0] + perp[0] * half_hip * 0.3, hip[1]), *pose.near_leg, leg_len, leg_len, line, facing)
+        _, near_foot = self._limb(draw, hip_near, *near_leg, leg_len, leg_len, line, facing)
         foot_at(near_foot)
 
         # longyi (wrap skirt) and shirt
@@ -536,7 +625,7 @@ class CharacterPainter:
         self._draw_head(draw, head, head_r, facing, mouth, expression, t, seed, outline, pose)
 
         # near arm in front
-        _, hand = self._limb(draw, shoulder, *pose.near_arm, arm_len, arm_len * 0.95, line, facing)
+        _, hand = self._limb(draw, shoulder, *near_arm, arm_len, arm_len * 0.95, line, facing)
         draw.ellipse((hand[0] - r_hand, hand[1] - r_hand, hand[0] + r_hand, hand[1] + r_hand), fill=INK)
         hold = pose.hold or st.hold
         if hold == "snack":
@@ -547,6 +636,34 @@ class CharacterPainter:
             draw.ellipse((hand[0] - sw * 0.2, hand[1] - sh * 0.65, hand[0] + sw * 0.2, hand[1] - sh * 0.35), fill=(255, 220, 90))
         elif hold == "cup":
             self._draw_cup(draw, hand, H, t, outline)
+        elif hold == "clipboard":
+            cw, ch = H * 0.16, H * 0.21
+            bx, by = hand[0] + facing * cw * 0.25, hand[1] - ch * 0.55
+            draw.polygon([(bx - cw / 2, by - ch / 2), (bx + cw / 2, by - ch / 2 - facing * H * 0.01),
+                          (bx + cw / 2, by + ch / 2 - facing * H * 0.01), (bx - cw / 2, by + ch / 2)],
+                         fill=(255, 255, 255), outline=INK, width=outline)
+            for k in range(4):
+                yy = by - ch * 0.3 + k * ch * 0.2
+                draw.line([(bx - cw * 0.32, yy), (bx + cw * 0.32, yy)], fill=INK, width=max(1, outline // 2))
+            draw.ellipse((hand[0] - r_hand, hand[1] - r_hand, hand[0] + r_hand, hand[1] + r_hand), fill=INK)
+        elif hold == "phone":
+            pw, ph = H * 0.05, H * 0.09
+            draw.rounded_rectangle((hand[0] - pw / 2, hand[1] - ph, hand[0] + pw / 2, hand[1]), radius=pw * 0.2,
+                                   fill=(40, 40, 46), outline=INK, width=outline)
+            draw.rectangle((hand[0] - pw * 0.35, hand[1] - ph * 0.88, hand[0] + pw * 0.35, hand[1] - ph * 0.15), fill=(150, 200, 250))
+        elif hold == "pencil":
+            draw.line([(hand[0] - facing * H * 0.01, hand[1] + H * 0.02), (hand[0] + facing * H * 0.03, hand[1] - H * 0.06)],
+                      fill=(240, 180, 40), width=max(2, int(line * 0.6)))
+        elif hold == "book":
+            bw, bh = H * 0.14, H * 0.10
+            draw.polygon([(hand[0] - bw / 2, hand[1] - bh), (hand[0], hand[1] - bh * 0.85), (hand[0] + bw / 2, hand[1] - bh),
+                          (hand[0] + bw / 2, hand[1]), (hand[0], hand[1] + bh * 0.12), (hand[0] - bw / 2, hand[1])],
+                         fill=(255, 255, 255), outline=INK, width=outline)
+            draw.line([(hand[0], hand[1] - bh * 0.85), (hand[0], hand[1] + bh * 0.12)], fill=INK, width=outline)
+        elif hold == "money":
+            mw, mh = H * 0.12, H * 0.06
+            draw.rectangle((hand[0] - mw / 2, hand[1] - mh, hand[0] + mw / 2, hand[1]), fill=(120, 196, 110), outline=INK, width=outline)
+            draw.ellipse((hand[0] - mh * 0.3, hand[1] - mh * 0.8, hand[0] + mh * 0.3, hand[1] - mh * 0.2), outline=INK, width=max(1, outline // 2))
         elif hold == "spear":
             top = (hand[0] + facing * H * 0.02, hand[1] - H * 0.75)
             bottom = (hand[0] - facing * H * 0.01, hand[1] + H * 0.25)
@@ -698,6 +815,25 @@ def draw_prop(
     sx, sy = to_screen(x, y)
     draw = ImageDraw.Draw(layer)
     outline = max(2, int(unit * 0.003))
+
+    if kind in ("icon", "thought"):
+        from src import whiteboard
+
+        size = float(prop.get("size", 0.055)) * unit
+        source = anchors.get(str(prop.get("from", "")))
+        seed_val = int(prop.get("seed", sum(map(ord, str(prop.get("icon", "")))) + 7))
+        delay = float(prop.get("delay", 0.15))
+        if kind == "thought":
+            if source is None:
+                return
+            side = int(prop.get("side", 1))
+            whiteboard.draw_thought(layer, source.head, prop.get("icon"), size * 1.25, t, shot_t - delay + 0.1, side, seed_val)
+            return
+        if source is not None:
+            off = prop.get("offset", [0.07, -0.08])
+            sx, sy = source.head[0] + float(off[0]) * unit, source.head[1] + float(off[1]) * unit
+        whiteboard.draw_icon(layer, str(prop.get("icon", "star")), (sx, sy), size, t, shot_t, delay, seed_val)
+        return
 
     if kind == "thread_link":
         source = anchors.get(str(prop.get("from", "")))
@@ -872,8 +1008,10 @@ def render_cast(
     layer = Image.new("RGBA", frame.size, (0, 0, 0, 0))
     anchors: dict[str, Placed] = {}
     back_props = [p for p in props if p.get("layer") == "back"]
-    front_props = [p for p in props if p.get("layer") != "back" and p.get("type") != "thread_link"]
-    links = [p for p in props if p.get("type") == "thread_link"]
+    # props tied to a character (thread links, thought bubbles, icons with "from") need its anchors first
+    late = [p for p in props if p.get("type") in ("thread_link", "thought") or (p.get("type") == "icon" and p.get("from"))]
+    front_props = [p for p in props if p.get("layer") != "back" and p not in late]
+    links = late
     for prop in back_props:
         draw_prop(layer, prop, to_screen, unit, t, shot_t, anchors, scene_t)
 

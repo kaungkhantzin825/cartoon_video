@@ -179,8 +179,11 @@ def main(argv: list[str] | None = None) -> int:
             path = out_dir / f"{name}.png"
             jobs.append((name, shot, build_prompt(shot, ai_style), seed, path))
     if not jobs:
-        print("Nothing to generate: no ai_style.backgrounds used by scenes and no shot prompts.", file=sys.stderr)
-        return 1
+        # e.g. whiteboard stories draw their own paper background; write the copy so "<story>_ai" still renders
+        output_storyboard.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        print("No AI backgrounds needed for this story (drawn style). Wrote "
+              f"{output_storyboard.relative_to(ROOT).as_posix() if output_storyboard.is_relative_to(ROOT) else output_storyboard}")
+        return 0
 
     pipe = None
     started = time.time()
